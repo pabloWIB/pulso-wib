@@ -519,15 +519,17 @@ export default function Page() {
       ) : (
         <main className="session">
           <section className="panel stack center">
-            <span>
-              <Radio />{" "}
-              {demo
-                ? "Demo local"
-                : online
-                  ? "Ambos en línea"
-                  : "Esperando a tu pareja"}
-            </span>
-            <h2>{room.title}</h2>
+            <div className="room-heading">
+              <h2>{room.title}</h2>
+              <span>
+                <Radio />{" "}
+                {demo
+                  ? "Demo local"
+                  : online
+                    ? "Ambos en línea"
+                    : "Esperando a tu pareja"}
+              </span>
+            </div>
             {!demo && !room.guest && (
               <button
                 onClick={async () => {
@@ -570,7 +572,7 @@ export default function Page() {
               </button>
             </div>
             <strong role="status">{room.cue || "A tu ritmo"}</strong>
-            <label className="row">
+            <label className="row volume">
               <Volume2 />
               <input
                 type="range"
@@ -612,9 +614,17 @@ export default function Page() {
               Parar y retirar consentimiento
             </button>
           </section>
-          <section className="panel stack">
-            <h2>Señales</h2>
-            <div className="wrap quick">
+          <section className="panel stack communication">
+            <div className="room-heading">
+              <h2>Señales</h2>
+              <button
+                className="jump"
+                onClick={() => document.getElementById("message").focus()}
+              >
+                Ir al chat
+              </button>
+            </div>
+            <div className="signal-grid">
               {["Más despacio, por favor", "Ya casi", "Ya me vine"].map((v) => (
                 <button
                   key={v}
@@ -624,12 +634,6 @@ export default function Page() {
                   {v}
                 </button>
               ))}
-            </div>
-            <details>
-              <summary>Explorar fantasías y fetiches</summary>
-              <Explore inRoom allowed={allowed} />
-            </details>
-            <div className="wrap">
               {[
                 "Más suave",
                 "Más intenso",
@@ -647,27 +651,45 @@ export default function Page() {
               ))}
             </div>
             <form
-              className="row"
+              className="cue-form"
               onSubmit={form((v) => {
                 custom(v);
                 act("cue", v);
               })}
             >
-              <input
+              <textarea
                 name="value"
                 maxLength={80}
+                rows={2}
+                required
                 id="cue"
                 placeholder="Señal personalizada"
                 aria-label="Señal personalizada"
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Enter" &&
+                    !e.shiftKey &&
+                    !e.nativeEvent.isComposing
+                  ) {
+                    e.preventDefault();
+                    if (allowed) e.currentTarget.form.requestSubmit();
+                  }
+                }}
               />
-              <button disabled={!allowed}>Enviar</button>
+              <button disabled={!allowed}>
+                <Send /> Enviar
+              </button>
             </form>
             {signal && (
               <button disabled={!allowed} onClick={() => act("cue", signal)}>
                 {signal}
               </button>
             )}
-            <h2>Chat</h2>
+            <details>
+              <summary>Explorar fantasías y fetiches</summary>
+              <Explore inRoom allowed={allowed} />
+            </details>
+            <h2 className="chat-heading">Chat</h2>
             <div ref={chat} className="chat" aria-live="polite">
               {!room.messages.length && (
                 <small>
@@ -684,6 +706,7 @@ export default function Page() {
             </div>
             <form className="row" onSubmit={form((v) => act("chat", v))}>
               <input
+                id="message"
                 name="value"
                 maxLength={400}
                 placeholder="Escribe un mensaje"

@@ -30,7 +30,7 @@ footer,
 span,
 .logo,
 button,
-.wrap,
+.room-heading,
 .check {
   display: flex;
   align-items: center;
@@ -54,10 +54,9 @@ footer {
   font-size: 11px;
   letter-spacing: 1px;
 }
-.quick button {
+.signal-grid button:nth-child(-n + 3) {
   background: #4d1933;
   border-color: #fa609950;
-  flex: auto;
   font-weight: 600;
 }
 .logo {
@@ -325,12 +324,114 @@ button:disabled {
 .stop {
   background: #6f1532;
 }
-.wrap {
-  flex-wrap: wrap;
+.room-heading {
+  justify-content: space-between;
+  text-align: left;
 }
-.wrap button {
-  padding: 9px 13px;
-  border-radius: 30px;
+.room-heading span {
+  font-size: 13px;
+  color: #e5bcce;
+  text-align: right;
+}
+.jump {
+  color: var(--pink);
+  padding: 8px 14px;
+  min-height: 44px;
+}
+.communication {
+  gap: 14px;
+  container-type: inline-size;
+}
+.signal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.signal-grid button {
+  padding: 9px 6px;
+  min-height: 46px;
+  border-radius: 13px;
+}
+.signal-grid button:first-child,
+.signal-grid button:last-child {
+  grid-column: 1/-1;
+}
+.cue-form,
+form.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 10px;
+}
+.cue-form textarea {
+  margin: 0;
+  padding: 12px;
+  resize: vertical;
+  min-height: 64px;
+  scroll-margin-block: 100px;
+}
+.cue-form button {
+  background: #ff619c;
+  color: #240718;
+  font-weight: bold;
+  min-height: 48px;
+  white-space: nowrap;
+  gap: 8px;
+}
+.cue-form button svg {
+  color: inherit;
+}
+form.row button {
+  white-space: nowrap;
+  min-height: 48px;
+}
+.communication summary {
+  margin: 0;
+  line-height: 1.5;
+  padding: 12px 0;
+  color: #ff9cc1;
+}
+.chat-heading {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.volume {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 4ch;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.volume input[type="range"] {
+  padding: 0;
+  height: 44px;
+  margin: 0;
+}
+.center strong {
+  font-size: 18px;
+  color: #ffbcd6;
+  white-space: pre-wrap;
+}
+.communication .chat {
+  background: #110e14;
+  border-radius: 14px;
+  padding: 12px;
+}
+.communication .chat p {
+  white-space: pre-wrap;
+}
+.session input::placeholder,
+.session textarea::placeholder {
+  color: #b6a4af;
+  opacity: 1;
+}
+@container (max-width:430px) {
+  .cue-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .cue-form button {
+    font-size: 16px;
+    padding: 12px;
+  }
 }
 .chat {
   height: 144px;
@@ -381,6 +482,47 @@ summary {
     letter-spacing: 0;
   }
   .row input {
+    font-size: 16px;
+  }
+  .session {
+    gap: 14px;
+  }
+  .session .panel {
+    padding: 16px;
+    gap: 12px;
+  }
+  .session .center {
+    gap: 8px;
+  }
+  .session h2 {
+    font-size: 22px;
+  }
+  .tempo div {
+    width: min(47%, 136px);
+    font-size: 38px;
+  }
+  .tempo button {
+    width: 48px;
+    height: 48px;
+  }
+  .session .primary,
+  .session .stop {
+    padding: 11px 8px;
+    min-height: 48px;
+  }
+  .session .stop {
+    font-weight: 600;
+  }
+  form.row input {
+    padding-inline: 10px;
+  }
+  form.row button {
+    padding-inline: 14px;
+  }
+  .session .filters button {
+    min-height: 44px;
+  }
+  .session .tools label input[type="search"] {
     font-size: 16px;
   }
 }

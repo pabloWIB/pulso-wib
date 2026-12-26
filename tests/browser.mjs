@@ -5,7 +5,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
 });
 try {
-  for (const width of [390, 1366]) {
+  for (const width of [320, 360, 390, 430, 820, 1024, 1366]) {
     const p = await browser.newPage({ viewport: { width, height: 820 } });
     p.setDefaultTimeout(5000);
     const errors = [];
@@ -49,6 +49,30 @@ try {
     await click("Probar el ritmo sin cuenta");
     assert.ok(await p.getByRole("button", { name: "Ya casi" }).isDisabled());
     await click("Estoy de acuerdo");
+    const send = p.getByRole("button", { name: "Enviar", exact: true });
+    const fits = (el) =>
+      el.scrollWidth <= el.clientWidth + 1 &&
+      el.getBoundingClientRect().right <= innerWidth &&
+      el.getBoundingClientRect().height >= 44;
+    assert.ok(await send.evaluate(fits));
+    assert.ok(
+      await p.getByRole("button", { name: "Enviar mensaje" }).evaluate(fits),
+    );
+    if (width <= 430) {
+      const field = await p.locator("#cue").boundingBox(),
+        button = await send.boundingBox();
+      assert.ok(
+        button.y >= field.y + field.height && button.width >= field.width - 1,
+      );
+    }
+    if (process.env.PREVIEW)
+      await p.screenshot({
+        path: process.env.PREVIEW + "room-" + width + ".png",
+        fullPage: true,
+      });
+    await p.locator("#cue").fill("Señal de prueba");
+    await click("Enviar");
+    await p.locator("strong").filter({ hasText: "Señal de prueba" }).waitFor();
     await p.getByText("Explorar fantasías y fetiches").click();
     await click("Contacto");
     for (const label of [
@@ -75,6 +99,12 @@ try {
       await click(label);
       await p.locator("strong").filter({ hasText: label }).waitFor();
     }
+    await click("Ir al chat");
+    assert.ok(
+      await p
+        .locator("#message")
+        .evaluate((el) => el === document.activeElement),
+    );
     await p.getByLabel("Mensaje", { exact: true }).fill("Hola");
     await click("Enviar mensaje");
     await p.getByText("Hola", { exact: true }).waitFor();
@@ -87,6 +117,7 @@ try {
     );
     assert.deepEqual(errors, []);
     console.log(width, "OK");
+    await p.close();
   }
 } finally {
   await browser.close();
