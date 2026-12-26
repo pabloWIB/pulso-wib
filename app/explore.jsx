@@ -10,6 +10,11 @@ import {
   Hand,
   Diamond,
   Repeat2,
+  ArrowUp,
+  ArrowDown,
+  Fingerprint,
+  CircleDot,
+  Pointer,
   X,
 } from "lucide-react";
 
@@ -72,6 +77,43 @@ const topics = [
     "¿Te gustaría cambiar de rol por turnos?",
   ],
 ];
+const privateTopics = [
+  [
+    "Subir el prepucio",
+    "Contacto",
+    ArrowUp,
+    338,
+    "¿Te gustaría subir el prepucio?",
+  ],
+  [
+    "Bajar el prepucio",
+    "Contacto",
+    ArrowDown,
+    270,
+    "¿Te gustaría bajar el prepucio?",
+  ],
+  [
+    "Tocar el glande",
+    "Contacto",
+    Fingerprint,
+    200,
+    "¿Te gustaría tocar el glande?",
+  ],
+  [
+    "Tocar el ano",
+    "Contacto",
+    CircleDot,
+    16,
+    "¿Te gustaría tocar el ano por fuera?",
+  ],
+  [
+    "Dedear el ano",
+    "Contacto",
+    Pointer,
+    315,
+    "¿Te gustaría probar la penetración anal con un dedo?",
+  ],
+];
 const normalize = (s) =>
   s
     .toLowerCase()
@@ -82,7 +124,8 @@ export default function Explore({ inRoom, allowed }) {
     [query, search] = useState(""),
     [item, pick] = useState(topics[0]);
   const dialog = useRef(null);
-  const shown = topics.filter(
+  const catalog = inRoom ? [...privateTopics, ...topics] : topics;
+  const shown = catalog.filter(
     ([name, kind]) =>
       (filter === "Todo" || kind === filter) &&
       normalize(name).includes(normalize(query.trim())),
@@ -103,7 +146,7 @@ export default function Explore({ inRoom, allowed }) {
         </label>
       </div>
       <div className="filters">
-        {["Todo", "Fetiches", "Roles", "Sentidos"].map((f) => (
+        {["Todo", ...new Set(catalog.map((t) => t[1]))].map((f) => (
           <button key={f} aria-pressed={filter === f} onClick={() => select(f)}>
             {f}
           </button>

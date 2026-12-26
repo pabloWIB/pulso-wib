@@ -24,7 +24,7 @@ Toda variable NEXT_PUBLIC se entrega al navegador al compilar. Nunca uses servic
 
 ## Uso y privacidad
 
-- En **Explorar** puedes buscar por nombre o filtrar por Fetiches, Roles y Sentidos. Dentro de la sala, abre **Señales** y **Explorar fantasías y fetiches**. Cuando ambos hayan confirmado, pulsa **Preparar señal**, revisa el texto y pulsa **Enviar** si deseas compartirlo. La selección y la búsqueda son locales. Enviar una pregunta no implica aceptar la propuesta.
+- En **Explorar** puedes buscar por nombre o filtrar por Fetiches, Roles y Sentidos. La sala y la demo incluyen además Contacto. Las señales rápidas se envían con una pulsación y mantienen los BPM actuales. Dentro de la sala, abre **Señales** y **Explorar fantasías y fetiches**. Cuando ambos hayan confirmado, pulsa **Preparar señal**, revisa el texto y pulsa **Enviar** si deseas compartirlo. La selección y la búsqueda son locales. Enviar una pregunta no implica aceptar la propuesta.
 - El nombre sirve para reconocer la sala. El UUID aleatorio del fragmento del enlace permite al primer invitado autenticado ocupar la segunda plaza. Comparte el enlace por un canal de confianza. Si se filtra, cierra la sala y crea otra. La pareja queda vinculada por sala durante 24 horas.
 - Ambos controlan el ritmo entre 40 y 180 BPM. Cada persona regula su volumen. **Pausar** conserva los acuerdos. **Parar** los revoca. Usa **Parar** ante cualquier duda. El consentimiento puede retirarse en cualquier momento. La mayoría de edad se declara en la interfaz.
 - El audio se calcula según la hora del servidor y puede variar con la latencia y la suspensión del navegador. Los clientes envían una actualización cada 4,5 segundos. El estado se recupera también con estas respuestas si falla Realtime.
@@ -34,7 +34,7 @@ Toda variable NEXT_PUBLIC se entrega al navegador al compilar. Nunca uses servic
 
 ## Publicación
 
-Importa el repositorio como proyecto Next.js independiente, configura las tres variables y compila con `npm run build`. Para usar **pulso.wiblabs.com.co** añade el dominio al proyecto y configura el registro DNS que indique tu proveedor. Comprueba HTTPS, favicon y /opengraph-image. La tarjeta de 1200 × 630 es genérica y no muestra la invitación. El favicon pertenece a WIB.
+Importa el repositorio como proyecto Next.js independiente, configura las tres variables y compila con `npm run build`. Para usar **pulso.wiblabs.com.co** añade el dominio al proyecto y configura el registro DNS que indique tu proveedor. Comprueba HTTPS, favicon y /opengraph-image.png. La tarjeta de 1200 × 630 es genérica y no muestra la invitación. El favicon pertenece a WIB.
 
 ## Pruebas
 
@@ -43,6 +43,6 @@ Importa el repositorio como proyecto Next.js independiente, configura las tres v
 
 ## Referencias de diseño
 
-Adaptaciones propias de [Moving Border](https://ui.aceternity.com/components/moving-border) y [Spotlight](https://ui.aceternity.com/components/spotlight) con CSS y SVG. Corazón vectorial original. Para la tarjeta social tomamos como referencia [OG Image Gallery](https://www.ogimage.gallery/). [Paired](https://www.paired.com/) inspiró los intercambios breves y [We Should Try It](https://www.weshouldtryit.com/) las preferencias opcionales.
+Adaptaciones propias de [Moving Border](https://ui.aceternity.com/components/moving-border) y [Spotlight](https://ui.aceternity.com/components/spotlight) con CSS y SVG. Corazón vectorial original. La tarjeta social es la imagen original de WIB. [Paired](https://www.paired.com/) inspiró los intercambios breves y [We Should Try It](https://www.weshouldtryit.com/) las preferencias opcionales.
 
 Posibles módulos futuros incluyen coincidencias privadas de deseos, turnos con temporizador y una conversación de cierre para comentar qué repetir y qué cambiar.

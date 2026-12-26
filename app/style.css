@@ -50,8 +50,15 @@ header {
 }
 footer {
   margin-bottom: 0;
+  justify-content: center;
   font-size: 11px;
   letter-spacing: 1px;
+}
+.quick button {
+  background: #4d1933;
+  border-color: #fa609950;
+  flex: auto;
+  font-weight: 600;
 }
 .logo {
   font-size: 25px;

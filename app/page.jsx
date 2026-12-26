@@ -569,7 +569,7 @@ export default function Page() {
                 <Plus />
               </button>
             </div>
-            <strong>{room.cue || "A tu ritmo"}</strong>
+            <strong role="status">{room.cue || "A tu ritmo"}</strong>
             <label className="row">
               <Volume2 />
               <input
@@ -614,6 +614,17 @@ export default function Page() {
           </section>
           <section className="panel stack">
             <h2>Señales</h2>
+            <div className="wrap quick">
+              {["Más despacio, por favor", "Ya casi", "Ya me vine"].map((v) => (
+                <button
+                  key={v}
+                  disabled={!allowed}
+                  onClick={() => act("cue", v)}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
             <details>
               <summary>Explorar fantasías y fetiches</summary>
               <Explore inRoom allowed={allowed} />
@@ -702,7 +713,6 @@ export default function Page() {
         </main>
       )}
       <footer>
-        WIB &nbsp; / &nbsp; PULSO{" "}
         <span>18+ &nbsp; Participación voluntaria</span>
       </footer>
     </>
