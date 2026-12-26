@@ -433,11 +433,23 @@ form.row button {
     padding: 12px;
   }
 }
-.chat {
-  height: 144px;
-  overflow: auto;
+.alias {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
 }
-.chat p {
+.alias input[name],
+.alias > input:not([type]) {
+  margin: 0;
+  padding: 10px 14px;
+}
+.chat {
+  height: clamp(245px, 36svh, 390px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.chat .bubble {
   width: fit-content;
   max-width: 90%;
   padding: 8px 13px;
@@ -448,6 +460,31 @@ form.row button {
 .chat .self {
   background: #841a46;
   margin-left: auto;
+}
+.bubble small {
+  display: block;
+  font-size: 12px;
+  color: #ffd3e5;
+  margin-bottom: 3px;
+}
+.bubble.request {
+  border: 1px solid #ff80b7;
+  background: #451429;
+}
+.replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.replies button {
+  padding: 8px 10px;
+  min-height: 44px;
+  font-size: 13px;
+  background: #ffffff14;
+}
+.preview {
+  color: #ffb4d2;
 }
 summary {
   margin-bottom: 8px;

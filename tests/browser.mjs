@@ -108,6 +108,26 @@ try {
     await p.getByLabel("Mensaje", { exact: true }).fill("Hola");
     await click("Enviar mensaje");
     await p.getByText("Hola", { exact: true }).waitFor();
+    await p.getByLabel("Mi apodo").fill("Alex");
+    await click("Quiero que…");
+    await p.getByLabel("Petición", { exact: true }).fill("bajes el ritmo");
+    await click("Enviar petición");
+    await p
+      .locator(".chat .request")
+      .filter({ hasText: "Quieres que bajes el ritmo" })
+      .last()
+      .waitFor();
+    await click("Antifaz");
+    await click("Pedir en el chat");
+    assert.equal(
+      await p.getByLabel("Petición", { exact: true }).inputValue(),
+      "pruebes el antifaz",
+    );
+    await click("Enviar petición");
+    await p
+      .locator(".chat .request")
+      .filter({ hasText: "Quieres que pruebes el antifaz" })
+      .waitFor();
     await click("Parar y retirar consentimiento");
     assert.ok(await p.getByRole("button", { name: "Más ritmo" }).isDisabled());
     assert.ok(

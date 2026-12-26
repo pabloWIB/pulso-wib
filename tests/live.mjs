@@ -133,6 +133,19 @@ try {
     await to.getByText(v, { exact: true }).waitFor();
   }
   console.log("Chat both ways OK");
+  phase = "request";
+  await a.getByLabel("Mi apodo").fill("Alex");
+  await click(a, "Quiero que…");
+  await a.getByLabel("Petición", { exact: true }).fill("bajes el ritmo");
+  await click(a, "Enviar petición");
+  await b
+    .locator(".chat .request")
+    .filter({ hasText: "Alex quiere que bajes el ritmo" })
+    .waitFor();
+  await click(b, "Más tarde");
+  await a.locator(".chat p").filter({ hasText: "Más tarde" }).waitFor();
+  await b.locator(".tempo div").filter({ hasText: "77" }).waitFor();
+  console.log("Request and answer OK");
   phase = "signal";
   await click(b, "Ya casi");
   await a.locator("strong").filter({ hasText: "Ya casi" }).waitFor();

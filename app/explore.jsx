@@ -119,7 +119,23 @@ const normalize = (s) =>
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
-export default function Explore({ inRoom, allowed }) {
+const actions = {
+  "Juego de roles": "elijas un personaje para el juego",
+  "Dominación consensuada": "tomes la iniciativa",
+  Pies: "propongas un masaje de pies",
+  Masajes: "elijas un masaje",
+  Antifaz: "pruebes el antifaz",
+  Lencería: "elijas una prenda",
+  Látex: "elijas un accesorio de látex",
+  "Voz y susurros": "hables en susurros",
+  "Cambio de roles": "tomes el siguiente turno",
+  "Subir el prepucio": "subas el prepucio",
+  "Bajar el prepucio": "bajes el prepucio",
+  "Tocar el glande": "toques el glande",
+  "Tocar el ano": "toques el ano",
+  "Dedear el ano": "pruebes la estimulación anal con un dedo",
+};
+export default function Explore({ inRoom, allowed, onRequest }) {
   const [filter, select] = useState("Todo"),
     [query, search] = useState(""),
     [item, pick] = useState(topics[0]);
@@ -203,6 +219,17 @@ export default function Explore({ inRoom, allowed }) {
               }}
             >
               Preparar señal
+            </button>
+          )}
+          {inRoom && (
+            <button
+              disabled={!allowed}
+              onClick={() => {
+                dialog.current.close();
+                onRequest(actions[item[0]] || "");
+              }}
+            >
+              Pedir en el chat
             </button>
           )}
         </div>

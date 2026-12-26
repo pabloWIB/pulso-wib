@@ -35,6 +35,12 @@ const example = {
   messages: [],
 };
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+const requests = {
+  "Más despacio, por favor": "bajes el ritmo",
+  "Más suave": "lo hagas más suave",
+  "Más intenso": "aumentes la intensidad",
+  Cambiemos: "tomes el siguiente turno",
+};
 function Art() {
   return (
     <svg viewBox="-300 -230 600 460" className="art" aria-hidden="true">
@@ -259,6 +265,10 @@ export default function Page() {
     [offset, sync] = useState(0),
     [now, clock] = useState(0),
     [signal, custom] = useState(""),
+    [alias, rename] = useState(""),
+    [asking, ask] = useState(false),
+    [draft, write] = useState(""),
+    [proposal, propose] = useState(""),
     [copied, copy] = useState(false);
   const last = useRef(0),
     current = useRef(null),
@@ -276,10 +286,56 @@ export default function Page() {
     connected && room?.host_ok && room?.guest_ok && !blocked.current;
   const start = allowed && room.started;
   const { unlock, suspended } = useBeat(start, room?.bpm, offset, volume);
+  const name = alias.trim() || "Tu pareja";
+  const action = proposal
+    .trim()
+    .replace(/^quiero que\s+/i, "")
+    .trim();
+  const sentence = name + " quiere que " + action;
+  const ownRequest =
+    room?.messages.findLast((m) => m.text === "✦ " + room.cue)?.by === me &&
+    !!room;
+  useEffect(() => {
+    if (me) rename(sessionStorage.getItem("pulso-name-" + me) || "");
+  }, [me]);
+  function chatLine(text) {
+    return alias.trim() && text.length <= 375
+      ? "💬 " + alias.trim() + "\n" + text
+      : text;
+  }
+  async function signalChat(value, request = requests[value]) {
+    const sent = await act("cue", value);
+    if (sent && (demo || current.current === room.id)) {
+      return act(
+        "chat",
+        request ? "✦ " + name + " quiere que " + request : chatLine(value),
+      );
+    }
+  }
+  function prepareRequest(value) {
+    ask(true);
+    propose(value);
+    document.getElementById("message")?.focus();
+  }
+  async function submitMessage(e) {
+    e.preventDefault();
+    if (asking) {
+      if (!allowed || !action) return;
+      if (!(await signalChat(sentence, action))) return;
+      propose((old) => (old === proposal ? "" : old));
+      ask(false);
+    } else if (draft.trim()) {
+      if (await act("chat", chatLine(draft.trim())))
+        write((old) => (old === draft ? "" : old));
+    }
+  }
   function exit() {
     current.current = null;
     setRoom(null);
     custom("");
+    ask(false);
+    write("");
+    propose("");
     copy(false);
     code("");
     blocked.current = true;
@@ -367,7 +423,7 @@ export default function Page() {
           chat: { messages: [...r.messages, { by: me, text: val }].slice(-30) },
         }[op],
       }));
-      return;
+      return true;
     }
     const before = Date.now(),
       entering = ["join", "resume", "create"].includes(op);
@@ -393,6 +449,7 @@ export default function Page() {
       if (entering || op === "ping")
         sync(Date.parse(data.time) - (before + last.current) / 2);
       apply(data.data);
+      return true;
     } catch (e) {
       if (!entering && id !== current.current) return;
       if (e.message?.includes("Sala no disponible")) exit();
@@ -438,7 +495,7 @@ export default function Page() {
   }, [room?.id]);
   useEffect(() => {
     if (chat.current) chat.current.scrollTop = chat.current.scrollHeight;
-  }, [room?.messages]);
+  }, [room?.messages?.length, room?.messages?.at(-1)?.text]);
   function form(fn) {
     return (e) => {
       e.preventDefault();
@@ -627,7 +684,11 @@ export default function Page() {
                 <Plus />
               </button>
             </div>
-            <strong role="status">{room.cue || "A tu ritmo"}</strong>
+            <strong role="status">
+              {ownRequest
+                ? room.cue.replace(/^.*? quiere que /, "Quieres que ")
+                : room.cue || "A tu ritmo"}
+            </strong>
             <label className="row volume">
               <Volume2 />
               <input
@@ -694,7 +755,7 @@ export default function Page() {
                 <button
                   key={v}
                   disabled={!allowed}
-                  onClick={() => act("cue", v)}
+                  onClick={() => signalChat(v)}
                 >
                   {v}
                 </button>
@@ -709,7 +770,7 @@ export default function Page() {
                 <button
                   key={v}
                   disabled={!allowed}
-                  onClick={() => act("cue", v)}
+                  onClick={() => signalChat(v)}
                 >
                   {v}
                 </button>
@@ -719,7 +780,7 @@ export default function Page() {
               className="cue-form"
               onSubmit={form((v) => {
                 custom(v);
-                act("cue", v);
+                signalChat(v, null);
               })}
             >
               <textarea
@@ -746,15 +807,32 @@ export default function Page() {
               </button>
             </form>
             {signal && (
-              <button disabled={!allowed} onClick={() => act("cue", signal)}>
+              <button
+                disabled={!allowed}
+                onClick={() => signalChat(signal, null)}
+              >
                 {signal}
               </button>
             )}
             <details>
               <summary>Explorar fantasías y fetiches</summary>
-              <Explore inRoom allowed={allowed} />
+              <Explore inRoom allowed={allowed} onRequest={prepareRequest} />
             </details>
             <h2 className="chat-heading">Chat</h2>
+            <label className="alias">
+              Mi apodo
+              <input
+                value={alias}
+                maxLength={20}
+                placeholder="Opcional"
+                autoComplete="off"
+                onChange={(e) => {
+                  const next = e.target.value;
+                  rename(next);
+                  sessionStorage.setItem("pulso-name-" + me, next);
+                }}
+              />
+            </label>
             <div ref={chat} className="chat" aria-live="polite">
               {!room.messages.length && (
                 <small>
@@ -763,21 +841,93 @@ export default function Page() {
                     : "Solo quedan los últimos 30 mensajes hasta cerrar la sala."}
                 </small>
               )}
-              {room.messages.map((m, i) => (
-                <p key={i} className={m.by === me ? "self" : ""}>
-                  {m.text}
-                </p>
-              ))}
+              {room.messages.map((m, i) => {
+                const self = m.by === me,
+                  request = m.text.startsWith("✦ "),
+                  named = m.text.match(/^💬 ([^\n]{1,20})\n([\s\S]+)$/u);
+                const text = request ? m.text.slice(2) : named?.[2] || m.text;
+                return (
+                  <div
+                    key={i}
+                    className={
+                      "bubble " +
+                      (self ? "self " : "") +
+                      (request ? "request" : "")
+                    }
+                  >
+                    <small>
+                      {request
+                        ? self
+                          ? "Tú propones"
+                          : "Tu pareja propone"
+                        : self
+                          ? "Tú"
+                          : named?.[1] || "Tu pareja"}
+                    </small>
+                    <p>
+                      {self && request
+                        ? text.replace(/^.*? quiere que /, "Quieres que ")
+                        : text}
+                    </p>
+                    {request &&
+                      !self &&
+                      allowed &&
+                      i === room.messages.length - 1 && (
+                        <div className="replies">
+                          {["Sí", "Más tarde", "No, gracias"].map((reply) => (
+                            <button
+                              key={reply}
+                              onClick={() => act("chat", chatLine(reply))}
+                            >
+                              {reply}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                  </div>
+                );
+              })}
             </div>
-            <form className="row" onSubmit={form((v) => act("chat", v))}>
+            <div className="tabs">
+              <button
+                aria-pressed={!asking}
+                className={!asking ? "active" : ""}
+                onClick={() => ask(false)}
+              >
+                Mensaje
+              </button>
+              <button
+                aria-pressed={asking}
+                className={asking ? "active" : ""}
+                disabled={!allowed}
+                onClick={() => prepareRequest(proposal)}
+              >
+                Quiero que…
+              </button>
+            </div>
+            {asking && (
+              <small className="preview">
+                {action
+                  ? "Tu pareja leerá «" + sentence + "»"
+                  : "Completa la frase. Tu pareja decide si acepta."}
+              </small>
+            )}
+            <form className="row" onSubmit={submitMessage}>
               <input
                 id="message"
                 name="value"
-                maxLength={400}
-                placeholder="Escribe un mensaje"
-                aria-label="Mensaje"
+                maxLength={asking ? 48 : alias.trim() ? 375 : 400}
+                value={asking ? proposal : draft}
+                onChange={(e) =>
+                  asking ? propose(e.target.value) : write(e.target.value)
+                }
+                placeholder={asking ? "bajes el ritmo" : "Escribe un mensaje"}
+                aria-label={asking ? "Petición" : "Mensaje"}
               />
-              <button aria-label="Enviar mensaje">
+              <button
+                disabled={asking && (!allowed || !action)}
+                aria-label={asking ? "Enviar petición" : "Enviar mensaje"}
+              >
                 <Send />
               </button>
             </form>
