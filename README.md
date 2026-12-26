@@ -20,7 +20,11 @@ Toda variable NEXT_PUBLIC se entrega al navegador al compilar. Nunca uses servic
 2. Ejecuta [pulso.sql](supabase/pulso.sql) completo en SQL Editor con el propietario del proyecto. Crea public.pulso_rooms y public.pulso_action, restringe los permisos y añade la tabla a supabase_realtime. Requiere la publicación estándar de Supabase. Puedes repetir el script sobre esta versión.
 3. Mantén activo el proveedor de correo y desactivado el registro abierto. El alta por código no requiere cambios en las redirecciones de Ops.
 4. Verifica [Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes) con dos navegadores. Activa una cuenta por persona, crea una sala, copia el enlace de invitación, ábrelo en el otro navegador y pulsa **Unirme**.
-5. Confirmen ambos, inicien el ritmo y prueben los cambios de BPM, el chat, las señales y la parada desde ambos dispositivos. Comprueba que una tercera cuenta no entra. Al ocultar una pestaña se intenta retirar el consentimiento. Si se corta la red, la otra pantalla debe dejar de sonar en unos 15 segundos. Verifica la latencia en dispositivos reales antes de usarlo.
+5. Confirmen ambos, inicien el ritmo y prueben los cambios de BPM, el chat, las señales y la parada desde ambos dispositivos. Comprueba que una tercera cuenta no entra. Prueba salir durante más de 15 segundos y volver a la misma sala.
+
+## Continuidad de la sesión
+
+Si instalaste la primera versión, vuelve a ejecutar [pulso.sql](supabase/pulso.sql) en Ops y recarga ambos teléfonos. Las salas existentes se conservan. Cambiar de aplicación o pulsar **Salir** deja el ritmo activo para la otra persona. Abre la misma sala para retomar el ritmo y los BPM. Un teléfono puede suspender el sonido en segundo plano. Al regresar, pulsa **Reactivar sonido** si aparece. La ausencia se indica tras 15 segundos sin actualizaciones. La sesión conserva ambas confirmaciones hasta que se pulse **Parar**, se cierre la sala o caduque. Una orden enviada sin conexión puede no llegar al otro teléfono.
 
 ## Alta privada
 

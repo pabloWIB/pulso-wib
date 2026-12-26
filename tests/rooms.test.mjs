@@ -48,12 +48,26 @@ create publication supabase_realtime;`);
     await act("ready");
     await as(a);
     await act("ready");
-    await act("play");
+    const playing = await act("play");
     await db.exec(
       "reset role; update pulso_rooms set guest_seen=now()-interval '20 seconds'",
     );
     await as(a);
-    assert.equal((await act("ping")).started, null);
+    assert.equal((await act("ping")).started, playing.started);
+    assert.equal((await act("tempo", "85")).bpm, 85);
+    await act("cue", "Seguimos");
+    await as(b);
+    const resumed = await act("join");
+    assert.equal(resumed.started, playing.started);
+    assert.equal(resumed.bpm, 85);
+    assert.equal(resumed.cue, "Seguimos");
+    assert.ok(resumed.host_ok && resumed.guest_ok);
+    await act("stop");
+    await as(a);
+    const stopped = await act("join");
+    assert.equal(stopped.started, null);
+    assert.ok(!stopped.host_ok && !stopped.guest_ok);
+    await assert.rejects(act("play"));
     assert.deepEqual((await act("close")).messages, []);
     await assert.rejects(act("join"));
   } finally {

@@ -47,14 +47,12 @@ begin
    else raise exception 'Sala no disponible'; end if;
   end if;
   live:=coalesce(least(r.host_seen,r.guest_seen)>t-interval '15 seconds' and r.host_seen is not null and r.guest_seen is not null,false);
-  if not live then
-   r.host_ok:=false; r.guest_ok:=false; r.started:=null;
-  end if;
+  -- Presence is only needed when confirming. An absence is not a stop.
   if mine then r.host_seen:=t; else r.guest_seen:=t; end if;
   case op
-   when 'join','stop' then
+   when 'stop' then
     r.host_ok:=false; r.guest_ok:=false; r.started:=null; r.cue:='';
-   when 'ping' then null;
+   when 'ping','join' then null;
    when 'close' then
     r.closed:=true; r.started:=null; r.messages:='[]'; r.cue:=''; r.title:='Cerrada';
    when 'chat' then
@@ -66,7 +64,7 @@ begin
     if not live then raise exception 'Esperando conexión de ambos'; end if;
     if mine then r.host_ok:=true; else r.guest_ok:=true; end if;
    when 'play','pause','tempo','cue' then
-    if not (live and r.host_ok and r.guest_ok) then raise exception 'Ambos deben confirmar'; end if;
+    if not (r.host_ok and r.guest_ok) then raise exception 'Ambos deben confirmar'; end if;
     if op='play' then r.started:=t+interval '1 second';
     elsif op='pause' then r.started:=null;
     elsif op='tempo' then r.bpm:=greatest(40,least(180,val::int));

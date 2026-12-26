@@ -97,6 +97,27 @@ try {
   await click(b, "Más ritmo");
   await a.locator(".tempo div").filter({ hasText: "77" }).waitFor();
   console.log("Consent, play and BPM OK");
+  phase = "background";
+  await b.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await b.waitForTimeout(17000);
+  await b.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await a.getByText("Pausar").waitFor();
+  await b.getByText("Pausar").waitFor();
+  phase = "resume";
+  await click(b, "Salir");
+  await click(b, "QA temporal");
+  await b.getByText("Pausar").waitFor();
+  await b.locator(".tempo div").filter({ hasText: "77" }).waitFor();
+  console.log("Background and re-entry OK");
   phase = "pause";
   await click(b, "Pausar");
   await a.getByText("Iniciar ritmo").waitFor();

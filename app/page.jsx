@@ -269,16 +269,13 @@ export default function Page() {
     mine = room?.host === me,
     ready = mine ? room?.host_ok : room?.guest_ok;
   const peer = room?.[mine ? "guest_seen" : "host_seen"];
+  const connected = demo || now - last.current < 15000;
   const online =
-    demo ||
-    !!(
-      peer &&
-      now + offset - Date.parse(peer) < 15000 &&
-      now - last.current < 12000
-    );
-  const allowed = online && room?.host_ok && room?.guest_ok && !blocked.current;
+    demo || !!(connected && peer && now + offset - Date.parse(peer) < 15000);
+  const allowed =
+    connected && room?.host_ok && room?.guest_ok && !blocked.current;
   const start = allowed && room.started;
-  const unlock = useBeat(start, room?.bpm, offset, volume);
+  const { unlock, suspended } = useBeat(start, room?.bpm, offset, volume);
   function exit() {
     current.current = null;
     setRoom(null);
@@ -353,8 +350,8 @@ export default function Page() {
         cue: "",
       }));
     }
+    if (["join", "resume", "ready", "play"].includes(op)) unlock();
     if (op === "ready") {
-      unlock();
       blocked.current = false;
     }
     if (demo) {
@@ -373,12 +370,16 @@ export default function Page() {
       return;
     }
     const before = Date.now(),
-      entering = op === "join" || op === "create";
+      entering = ["join", "resume", "create"].includes(op);
     if (entering && id && !uuid.test(id))
       return warn("Revisa el enlace de invitación.");
     try {
       const { data, error } = await db
-        .rpc("pulso_action", { op, room: id || null, val: String(val) })
+        .rpc("pulso_action", {
+          op: op === "resume" ? "ping" : op,
+          room: id || null,
+          val: String(val),
+        })
         .abortSignal(AbortSignal.timeout(8000));
       if (error) throw error;
       if (entering) {
@@ -418,22 +419,21 @@ export default function Page() {
         (e) => apply(e.new),
       )
       .subscribe();
-    const timer = setInterval(() => {
+    const timer = setInterval(() => act("ping"), 4500);
+    const watch = setInterval(() => clock(Date.now()), 500);
+    function refresh() {
       if (!document.hidden) act("ping");
-    }, 4500);
-    const watch = setInterval(() => {
-      clock(Date.now());
-      if (Date.now() - last.current > 12000 && !blocked.current) act("stop");
-    }, 500);
-    function hide() {
-      if (document.hidden) act("stop");
     }
-    document.addEventListener("visibilitychange", hide);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
+    window.addEventListener("pageshow", refresh);
     return () => {
       clearInterval(watch);
       clearInterval(timer);
       db.removeChannel(channel);
-      document.removeEventListener("visibilitychange", hide);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("pageshow", refresh);
     };
   }, [room?.id]);
   useEffect(() => {
@@ -473,12 +473,7 @@ export default function Page() {
           <AudioLines /> Pulso
         </div>
         {room ? (
-          <button
-            onClick={() => {
-              if (!demo) act("stop");
-              exit();
-            }}
-          >
+          <button onClick={exit}>
             <LogOut /> Salir
           </button>
         ) : user ? (
@@ -566,7 +561,7 @@ export default function Page() {
                 <button>Unirme</button>
               </form>
               {rooms.map((r) => (
-                <button key={r.id} onClick={() => act("join", "", r.id)}>
+                <button key={r.id} onClick={() => act("resume", "", r.id)}>
                   {r.title} <ArrowRight />
                 </button>
               ))}
@@ -582,9 +577,13 @@ export default function Page() {
                 <Radio />{" "}
                 {demo
                   ? "Demo local"
-                  : online
-                    ? "Ambos en línea"
-                    : "Esperando a tu pareja"}
+                  : !connected
+                    ? "Reconectando…"
+                    : online
+                      ? "Ambos en línea"
+                      : room.guest
+                        ? "Tu pareja está ausente"
+                        : "Esperando a tu pareja"}
               </span>
             </div>
             {!demo && !room.guest && (
@@ -639,6 +638,9 @@ export default function Page() {
               />
               {volume}%
             </label>
+            {start && suspended && (
+              <button onClick={unlock}>Reactivar sonido</button>
+            )}
             {allowed ? (
               <button
                 className="primary"
@@ -663,13 +665,19 @@ export default function Page() {
                 onClick={() => act("ready")}
               >
                 {ready && !blocked.current
-                  ? "Esperando confirmación"
+                  ? "Esperando a tu pareja"
                   : "Estoy de acuerdo"}
               </button>
             )}
             <button className="stop" onClick={() => act("stop")}>
               Parar y retirar consentimiento
             </button>
+            {!demo && (
+              <small>
+                Salir deja la sala activa. Para detener el ritmo de ambos, pulsa
+                Parar.
+              </small>
+            )}
           </section>
           <section className="panel stack communication">
             <div className="room-heading">
