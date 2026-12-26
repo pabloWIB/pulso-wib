@@ -40,6 +40,14 @@ async function register(width) {
     permissions: ["clipboard-read", "clipboard-write"],
   });
   p.setDefaultTimeout(10000);
+  await p.addInitScript(() => {
+    window.chatPops = 0;
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      window.chatPops++;
+      return start.apply(this, args);
+    };
+  });
   p.on("websocket", (ws) =>
     ws.on("framereceived", ({ payload }) => {
       if (
@@ -133,6 +141,7 @@ try {
     await to.getByText(v, { exact: true }).waitFor();
   }
   console.log("Chat both ways OK");
+  for (const p of [a, b]) await p.waitForFunction(() => window.chatPops === 1);
   phase = "request";
   await a.getByLabel("Mi apodo").fill("Alex");
   await click(a, "Quiero que…");
@@ -142,6 +151,8 @@ try {
     .locator(".chat .request")
     .filter({ hasText: "Alex quiere que bajes el ritmo" })
     .waitFor();
+  await b.waitForFunction(() => window.chatPops === 3);
+  await click(a, "Silenciar chat");
   await click(b, "Más tarde");
   await a.locator(".chat p").filter({ hasText: "Más tarde" }).waitFor();
   await b.locator(".tempo div").filter({ hasText: "77" }).waitFor();
@@ -149,6 +160,12 @@ try {
   phase = "signal";
   await click(b, "Ya casi");
   await a.locator("strong").filter({ hasText: "Ya casi" }).waitFor();
+  await a.locator(".chat p").filter({ hasText: "Ya casi" }).waitFor();
+  assert.equal(await a.evaluate(() => window.chatPops), 1);
+  assert.equal(await b.evaluate(() => window.chatPops), 3);
+  await click(a, "Activar sonido del chat");
+  await a.waitForFunction(() => window.chatPops === 2);
+  console.log("Single, double and muted chat alerts OK");
   phase = "stop";
   await click(a, "Parar y retirar consentimiento");
   await b.getByText("Estoy de acuerdo").waitFor();

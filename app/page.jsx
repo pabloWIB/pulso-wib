@@ -3,6 +3,8 @@ import { useState, useEffect, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 import {
   AudioLines,
+  Bell,
+  BellOff,
   ArrowRight,
   Heart,
   LockKeyhole,
@@ -17,6 +19,7 @@ import {
   Radio,
 } from "lucide-react";
 import { useBeat } from "./beat";
+import { lastIncoming } from "./incoming.mjs";
 import Explore from "./explore";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -285,7 +288,24 @@ export default function Page() {
   const allowed =
     connected && room?.host_ok && room?.guest_ok && !blocked.current;
   const start = allowed && room.started;
-  const { unlock, suspended } = useBeat(start, room?.bpm, offset, volume);
+  const { unlock, notify, suspended } = useBeat(
+    start,
+    room?.bpm,
+    offset,
+    volume,
+  );
+  const [alerts, setAlerts] = useState(true);
+  const priorChat = useRef(null);
+  useEffect(() => {
+    setAlerts(localStorage.getItem("pulso-chat-sound") !== "off");
+  }, []);
+  useEffect(() => {
+    const previous = priorChat.current;
+    priorChat.current = room ? { id: room.id, messages: room.messages } : null;
+    if (!room || previous?.id !== room.id || !alerts || suspended) return;
+    const incoming = lastIncoming(previous.messages, room.messages, me);
+    if (incoming) notify(incoming.text.startsWith("✦ "));
+  }, [room?.id, room?.messages, me, alerts, suspended, notify]);
   const name = alias.trim() || "Tu pareja";
   const action = proposal
     .trim()
@@ -406,7 +426,7 @@ export default function Page() {
         cue: "",
       }));
     }
-    if (["join", "resume", "ready", "play"].includes(op)) unlock();
+    if (["create", "join", "resume", "ready", "play"].includes(op)) unlock();
     if (op === "ready") {
       blocked.current = false;
     }
@@ -818,7 +838,30 @@ export default function Page() {
               <summary>Explorar fantasías y fetiches</summary>
               <Explore inRoom allowed={allowed} onRequest={prepareRequest} />
             </details>
-            <h2 className="chat-heading">Chat</h2>
+            <div className="room-heading chat-heading">
+              <h2>Chat</h2>
+              <button
+                className="jump"
+                aria-pressed={alerts}
+                aria-label={
+                  alerts ? "Silenciar chat" : "Activar sonido del chat"
+                }
+                onClick={() => {
+                  if (!alerts) {
+                    unlock();
+                    notify();
+                  }
+                  setAlerts(!alerts);
+                  localStorage.setItem(
+                    "pulso-chat-sound",
+                    alerts ? "off" : "on",
+                  );
+                }}
+              >
+                {alerts ? <Bell /> : <BellOff />}
+                {alerts ? "Con sonido" : "Silenciado"}
+              </button>
+            </div>
             <label className="alias">
               Mi apodo
               <input

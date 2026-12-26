@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export function useBeat(start, bpm, offset, volume) {
   const audio = useRef(null);
@@ -6,6 +6,24 @@ export function useBeat(start, bpm, offset, volume) {
   const [running, setRunning] = useState(false);
   const [generation, reset] = useState(0);
   const skew = useRef(offset);
+  const notify = useCallback((request = false) => {
+    const ctx = audio.current;
+    if (!ctx || ctx.state === "closed") return;
+    // Short, soft chat pops use their own gain, independent of the beat.
+    for (const delay of request ? [0, 0.13] : [0]) {
+      const pop = ctx.createOscillator();
+      const level = ctx.createGain();
+      const t = ctx.currentTime + delay;
+      pop.frequency.setValueAtTime(880, t);
+      pop.frequency.exponentialRampToValueAtTime(1250, t + 0.045);
+      level.gain.setValueAtTime(0, t);
+      level.gain.linearRampToValueAtTime(0.095, t + 0.008);
+      level.gain.exponentialRampToValueAtTime(0.0001, t + 0.115);
+      pop.connect(level).connect(ctx.destination);
+      pop.start(t);
+      pop.stop(t + 0.12);
+    }
+  }, []);
   useEffect(() => {
     skew.current = offset;
   }, [offset]);
@@ -76,5 +94,5 @@ export function useBeat(start, bpm, offset, volume) {
     },
     [],
   );
-  return { unlock, suspended: !running };
+  return { unlock, notify, suspended: !running };
 }

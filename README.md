@@ -34,6 +34,8 @@ Si instalaste la primera versión, vuelve a ejecutar [pulso.sql](supabase/pulso.
 
 ## Uso y privacidad
 
+- El chat emite un aviso breve al recibir un mensaje y dos al recibir una petición. La campana permite silenciar solo el chat. La preferencia se guarda en este navegador. Al reactivar el sonido se oye una muestra. El teléfono puede suspender el audio cuando se bloquea o cambia de aplicación.
+
 - En **Chat** puedes escribir tu apodo. Se recuerda en la pestaña para esa cuenta y se comparte con tus mensajes. Selecciona **Quiero que…**, completa la frase y revisa la vista previa antes de enviarla. También puedes usar **Pedir en el chat** desde el catálogo. Ambos pueden proponer o responder. Las respuestas rápidas de la última petición envían texto y no modifican los BPM ni las confirmaciones. Las señales también aparecen en el historial de 30 mensajes.
 - En **Explorar** puedes buscar por nombre o filtrar por Fetiches, Roles y Sentidos. La sala y la demo incluyen además Contacto. Las señales rápidas se envían con una pulsación y mantienen los BPM actuales. Dentro de la sala, abre **Señales** y **Explorar fantasías y fetiches**. Cuando ambos hayan confirmado, pulsa **Preparar señal**, revisa el texto y pulsa **Enviar** si deseas compartirlo. La selección y la búsqueda son locales. Enviar una pregunta no implica aceptar la propuesta.
 - El nombre sirve para reconocer la sala. El UUID aleatorio del fragmento del enlace permite al primer invitado autenticado ocupar la segunda plaza. Comparte el enlace por un canal de confianza. Si se filtra, cierra la sala y crea otra. La pareja queda vinculada por sala durante 24 horas.
