@@ -2,6 +2,16 @@
 
 Una sala privada para dos personas adultas. Next.js, Supabase Auth, PostgreSQL, Realtime y Web Audio. La demo funciona sin cuenta ni base de datos.
 
+[Abrir Pulso](https://pulso.wiblabs.com.co) | [Guía de uso](#primera-sesión) | [Operación y recuperación](docs/operacion.md) | [SQL completo](supabase/pulso.sql)
+
+## Primera sesión
+
+1. Cada persona activa su propia cuenta con un [código de alta](#alta-privada).
+2. Una persona elige un nombre de sala, pulsa **Crear sala** y comparte **Copiar invitación** por un canal privado. La otra abre el enlace y pulsa **Unirme**.
+3. Escriban sus apodos en **Chat y juego**. Cada persona pulsa **Estoy de acuerdo** en su teléfono. Cualquiera puede iniciar el ritmo una vez que ambos confirmen.
+4. En **Jugar en el chat**, elijan una propuesta, revisen la frase y envíenla. Para cambiar quién guía el ritmo, pulsen **Pedir control**. La otra persona puede aceptar o rechazar la solicitud.
+5. **Pausar** silencia el ritmo. **Parar y retirar consentimiento** también cancela el turno y las confirmaciones. **Salir** deja la sesión activa. Para terminarla, pulsen **Cerrar sala para ambos**.
+
 ## Desarrollo
 
 Con Node 24, ejecuta `npm ci`, copia `.env.example` a `.env.local` y ejecuta `npm run dev`. Abre http://localhost:3000. Para probar la interfaz sin configurar Supabase, elige **Probar el ritmo sin cuenta**.
@@ -48,7 +58,7 @@ Si instalaste la primera versión, vuelve a ejecutar [pulso.sql](supabase/pulso.
 
 ## Publicación
 
-Importa el repositorio como proyecto Next.js independiente, configura las tres variables y compila con `npm run build`. Para usar **pulso.wiblabs.com.co** añade el dominio al proyecto y configura el registro DNS que indique tu proveedor. Comprueba HTTPS, favicon y /opengraph-image.png. La tarjeta de 1200 × 630 es genérica y no muestra la invitación. El favicon pertenece a WIB.
+La rama `main` de [pabloWIB/pulso-wib](https://github.com/pabloWIB/pulso-wib) está vinculada al proyecto `pulso-wib` de Vercel, equipo `pablowib`. Los cambios enviados a esa rama activan el despliegue. El dominio público es [pulso.wiblabs.com.co](https://pulso.wiblabs.com.co). El favicon y la [tarjeta social](https://pulso.wiblabs.com.co/opengraph-image.png) son de WIB. Los cambios de SQL se aplican por separado en Supabase.
 
 ## Pruebas
 
@@ -60,5 +70,3 @@ Para probar con Supabase real, inicia la versión compilada con `npm start -- -H
 ## Referencias de diseño
 
 Adaptaciones propias de [Moving Border](https://ui.aceternity.com/components/moving-border) y [Spotlight](https://ui.aceternity.com/components/spotlight) con CSS y SVG. Corazón vectorial original. La tarjeta social es la imagen original de WIB. [Paired](https://www.paired.com/) inspiró los intercambios breves.
-
-Posibles módulos futuros incluyen coincidencias privadas de deseos, turnos con temporizador y una conversación de cierre para comentar qué repetir y qué cambiar.
