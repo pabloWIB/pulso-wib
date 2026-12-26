@@ -56,23 +56,56 @@ function Auth({ done }) {
   const [signup, set] = useState(false),
     [msg, note] = useState(""),
     [busy, wait] = useState(false);
+  const activating = useRef(null);
   async function submit(e) {
     e.preventDefault();
     if (!db) return note("Falta configurar Supabase.");
     const f = new FormData(e.currentTarget);
     wait(true);
     try {
-      const { data, error } = await db.auth[
-        signup ? "signUp" : "signInWithPassword"
-      ]({
-        email: f.get("email"),
-        password: f.get("password"),
-        ...(signup ? { options: { emailRedirectTo: location.origin } } : {}),
+      const email = f.get("email").trim();
+      const password = f.get("password");
+      if (signup) {
+        const temporary = createClient(url, key, {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false,
+            storageKey: "pulso-activation",
+          },
+        });
+        const retry =
+          activating.current?.email === email &&
+          activating.current?.token === f.get("activation").trim();
+        const client = retry ? activating.current.client : temporary;
+        if (!retry) {
+          const { error: verification } = await client.auth.verifyOtp({
+            email,
+            token: f.get("activation").trim(),
+            type: "invite",
+          });
+          if (verification)
+            return note(
+              "El código de alta no es válido o ya venció. Comprueba el correo y el código.",
+            );
+          activating.current = {
+            client,
+            email,
+            token: f.get("activation").trim(),
+          };
+        }
+        const { error: update } = await client.auth.updateUser({ password });
+        if (update)
+          return note("No se pudo guardar la contraseña. " + update.message);
+        activating.current = null;
+        await client.auth.signOut({ scope: "local" });
+      }
+      const { data, error } = await db.auth.signInWithPassword({
+        email,
+        password,
       });
       if (error) note(error.message);
       else if (data.session) done();
-      else
-        note("Confirma tu correo y vuelve a iniciar sesión en esta pestaña.");
     } catch {
       note("No se pudo conectar.");
     } finally {
@@ -97,6 +130,22 @@ function Auth({ done }) {
         ))}
       </div>
       <h2>{signup ? "Crea tu cuenta" : "Te damos la bienvenida"}</h2>
+      {signup && (
+        <label>
+          Código de alta privado
+          <input
+            name="activation"
+            required
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            placeholder="Código de un solo uso"
+          />
+          <small>
+            Usa el código de alta del administrador. La invitación a la sala se
+            usa después.
+          </small>
+        </label>
+      )}
       <label>
         Correo electrónico
         <input
@@ -113,9 +162,10 @@ function Auth({ done }) {
           required
           name="password"
           autoComplete={signup ? "new-password" : "current-password"}
-          minLength={signup ? 8 : 1}
+          minLength={signup ? 12 : 1}
+          title={signup ? "Al menos 12 caracteres" : undefined}
           type="password"
-          placeholder="••••••••"
+          placeholder={signup ? "Mínimo 12 caracteres" : "••••••••"}
         />
       </label>
       <label className="check">
@@ -239,12 +289,16 @@ export default function Page() {
     history.replaceState(null, "", location.pathname);
   }
   useEffect(() => {
-    const hash = location.hash.slice(1);
-    if (uuid.test(hash)) {
-      sessionStorage.setItem("invite", hash);
-      history.replaceState(null, "", location.pathname);
+    function readInvite() {
+      const hash = location.hash.slice(1);
+      if (uuid.test(hash)) {
+        sessionStorage.setItem("invite", hash);
+        history.replaceState(null, "", location.pathname);
+      }
+      code(sessionStorage.getItem("invite") || "");
     }
-    code(sessionStorage.getItem("invite") || "");
+    readInvite();
+    window.addEventListener("hashchange", readInvite);
     const sub = db?.auth.onAuthStateChange((event, s) => {
       setUser(s?.user ?? null);
       if (event === "SIGNED_OUT") {
@@ -254,7 +308,10 @@ export default function Page() {
         exit();
       }
     });
-    return () => sub?.data.subscription.unsubscribe();
+    return () => {
+      window.removeEventListener("hashchange", readInvite);
+      sub?.data.subscription.unsubscribe();
+    };
   }, []);
   useEffect(() => {
     if (!user || room || !adult) return;

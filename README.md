@@ -18,9 +18,15 @@ Toda variable NEXT_PUBLIC se entrega al navegador al compilar. Nunca uses servic
 
 1. Si compartes proyecto con otra aplicación, las cuentas y políticas de Auth también se comparten. Antes de habilitar registros, revisa las políticas para authenticated en las demás tablas, Storage, funciones y disparadores de alta. Una cuenta de Pulso puede iniciar sesión en cualquier cliente del mismo proyecto. Mantén el registro restringido hasta comprobar el aislamiento.
 2. Ejecuta [pulso.sql](supabase/pulso.sql) completo en SQL Editor con el propietario del proyecto. Crea public.pulso_rooms y public.pulso_action, restringe los permisos y añade la tabla a supabase_realtime. Requiere la publicación estándar de Supabase. Puedes repetir el script sobre esta versión.
-3. En Authentication comprueba el proveedor de correo, las confirmaciones y el envío de correo. Añade el origen de Pulso y el de desarrollo a Redirect URLs conservando el Site URL de la app principal. Revisa [las URLs de redirección](https://supabase.com/docs/guides/auth/redirect-urls).
-4. Verifica [Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes) con dos navegadores. Crea una cuenta por persona y confirma el correo si procede. Crea una sala con nombre, copia la invitación y ábrela en el segundo navegador. Pulsa **Unirme**. Si se abre otra pestaña durante la confirmación, vuelve a la pestaña original.
+3. Mantén activo el proveedor de correo y desactivado el registro abierto. El alta por código no requiere cambios en las redirecciones de Ops.
+4. Verifica [Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes) con dos navegadores. Activa una cuenta por persona, crea una sala, copia el enlace de invitación, ábrelo en el otro navegador y pulsa **Unirme**.
 5. Confirmen ambos, inicien el ritmo y prueben los cambios de BPM, el chat, las señales y la parada desde ambos dispositivos. Comprueba que una tercera cuenta no entra. Al ocultar una pestaña se intenta retirar el consentimiento. Si se corta la red, la otra pantalla debe dejar de sonar en unos 15 segundos. Verifica la latencia en dispositivos reales antes de usarlo.
+
+## Alta privada
+
+1. En una terminal de confianza dentro del proyecto ejecuta `node scripts/invite.mjs` para cada persona que necesite cuenta. El script usa la configuración administrativa de `../WIB/.env.local` o la ruta de `PULSO_ADMIN_ENV` y verifica que el proyecto coincida con `.env.local`. La clave administrativa solo se utiliza localmente.
+2. Escribe un correo nuevo cuyo titular hayas verificado. Evita cuentas de administración. El script genera un código de un solo uso y lo muestra en la terminal. No envía correos. Entrégalo solo al titular por un canal privado.
+3. En **Crear cuenta**, introduce el código, el mismo correo y una contraseña de al menos 12 caracteres. Después usa **Iniciar sesión**. El enlace de sala se comparte por separado.
 
 ## Uso y privacidad
 
@@ -40,6 +46,8 @@ Importa el repositorio como proyecto Next.js independiente, configura las tres v
 
 - `npm test` ejecuta el SQL dos veces y prueba permisos, cupo, consentimiento, límites, desconexión y cierre en PGlite con Auth simulado.
 - Para probar la demo ejecuta `npx playwright install chromium`, luego `npm run build` y `npm start -- -p 3045`. En otra terminal ejecuta `node tests/browser.mjs`. También puedes definir CHROME_PATH para usar Chromium instalado. Estas pruebas no validan un servidor Supabase en vivo.
+
+Para probar con Supabase real, inicia la versión compilada con `npm start -- -H 127.0.0.1 -p 3056`. En otra terminal con Chromium de Playwright instalado, define `PULSO_LIVE_TEST=yes` y ejecuta `node tests/live.mjs`. Genera dos altas temporales, comprueba la sala, los eventos WebSocket y el chat y elimina esas cuentas al finalizar.
 
 ## Referencias de diseño
 
