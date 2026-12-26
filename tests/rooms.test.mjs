@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+test("invitación, RLS, consentimiento, desconexión y cierre", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`create role anon; create role authenticated; create schema auth;
+create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql as $$select current_setting('test.uid')::uuid$$;
+create publication supabase_realtime;`);
+    const sql = readFileSync("supabase/pulso.sql", "utf8");
+    await db.exec(sql);
+    await db.exec(sql);
+    const [a, b, c] = Array.from({ length: 3 }, () => crypto.randomUUID());
+    for (let id of [a, b, c])
+      await db.query("insert into auth.users values($1)", [id]);
+    const as = async (id) =>
+      db.exec(`set role authenticated; set test.uid='${id}'`);
+    let room = null;
+    async function act(op, v = "") {
+      return (
+        await db.query("select public.pulso_action($1,$2,$3) as r", [
+          op,
+          room,
+          v,
+        ])
+      ).rows[0].r.data;
+    }
+    await as(a);
+    room = (await act("create", "Luna")).id;
+    await assert.rejects(act("play"));
+    await as(b);
+    await act("join");
+    await act("ready");
+    await as(c);
+    await assert.rejects(act("join"));
+    await assert.rejects(act("chat", "hola"));
+    assert.equal((await db.query("select * from pulso_rooms")).rows.length, 0);
+    await as(a);
+    await assert.rejects(db.exec("update pulso_rooms set guest_ok=true"));
+    await act("ready");
+    assert.ok((await act("play")).started);
+    await as(b);
+    assert.equal((await act("tempo", "999")).bpm, 180);
+    assert.equal((await act("chat", "Hola")).messages.length, 1);
+    assert.equal((await act("stop")).host_ok, false);
+    await act("ready");
+    await as(a);
+    await act("ready");
+    await act("play");
+    await db.exec(
+      "reset role; update pulso_rooms set guest_seen=now()-interval '20 seconds'",
+    );
+    await as(a);
+    assert.equal((await act("ping")).started, null);
+    assert.deepEqual((await act("close")).messages, []);
+    await assert.rejects(act("join"));
+  } finally {
+    await db.close();
+  }
+});

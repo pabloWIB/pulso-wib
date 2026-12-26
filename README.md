@@ -1,0 +1,47 @@
+# Pulso
+
+Una sala privada para dos personas adultas. Next.js, Supabase Auth, PostgreSQL, Realtime y Web Audio. La demo funciona sin cuenta ni base de datos.
+
+## Desarrollo
+
+Con Node 24, ejecuta `npm ci`, copia `.env.example` a `.env.local` y ejecuta `npm run dev`. Abre http://localhost:3000. Para probar la interfaz sin configurar Supabase, elige **Probar el ritmo sin cuenta**.
+
+| Variable | Valor |
+| --- | --- |
+| NEXT_PUBLIC_SUPABASE_URL | URL del proyecto |
+| NEXT_PUBLIC_SUPABASE_ANON_KEY | Clave pública publishable o anon |
+| NEXT_PUBLIC_SITE_URL | Origen HTTPS definitivo para las tarjetas sociales |
+
+Toda variable NEXT_PUBLIC se entrega al navegador al compilar. Nunca uses service_role, sb_secret, contraseñas de base de datos ni tokens de administración. Mantén .env.local fuera de Git. La protección de datos depende de los permisos y de RLS.
+
+## Instalación en Supabase
+
+1. Si compartes proyecto con otra aplicación, las cuentas y políticas de Auth también se comparten. Antes de habilitar registros, revisa las políticas para authenticated en las demás tablas, Storage, funciones y disparadores de alta. Una cuenta de Pulso puede iniciar sesión en cualquier cliente del mismo proyecto. Mantén el registro restringido hasta comprobar el aislamiento.
+2. Ejecuta [pulso.sql](supabase/pulso.sql) completo en SQL Editor con el propietario del proyecto. Crea public.pulso_rooms y public.pulso_action, restringe los permisos y añade la tabla a supabase_realtime. Requiere la publicación estándar de Supabase. Puedes repetir el script sobre esta versión.
+3. En Authentication comprueba el proveedor de correo, las confirmaciones y el envío de correo. Añade el origen de Pulso y el de desarrollo a Redirect URLs conservando el Site URL de la app principal. Revisa [las URLs de redirección](https://supabase.com/docs/guides/auth/redirect-urls).
+4. Verifica [Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes) con dos navegadores. Crea una cuenta por persona y confirma el correo si procede. Crea una sala con nombre, copia la invitación y ábrela en el segundo navegador. Pulsa **Unirme**. Si se abre otra pestaña durante la confirmación, vuelve a la pestaña original.
+5. Confirmen ambos, inicien el ritmo y prueben los cambios de BPM, el chat, las señales y la parada desde ambos dispositivos. Comprueba que una tercera cuenta no entra. Al ocultar una pestaña se intenta retirar el consentimiento. Si se corta la red, la otra pantalla debe dejar de sonar en unos 15 segundos. Verifica la latencia en dispositivos reales antes de usarlo.
+
+## Uso y privacidad
+
+- El nombre sirve para reconocer la sala. El UUID aleatorio del fragmento del enlace permite al primer invitado autenticado ocupar la segunda plaza. Comparte el enlace por un canal de confianza. Si se filtra, cierra la sala y crea otra. La pareja queda vinculada por sala durante 24 horas.
+- Ambos controlan el ritmo entre 40 y 180 BPM. Cada persona regula su volumen. **Pausar** conserva los acuerdos. **Parar** los revoca. Usa **Parar** ante cualquier duda. El consentimiento puede retirarse en cualquier momento. La mayoría de edad se declara en la interfaz.
+- El audio se calcula según la hora del servidor y puede variar con la latencia y la suspensión del navegador. Los clientes envían una actualización cada 4,5 segundos. El estado se recupera también con estas respuestas si falla Realtime.
+- Las preferencias son opcionales, independientes del género y se mantienen en memoria. Las sugerencias se preparan localmente. Solo se comparte la señal que envíes. Evita incluir datos identificables.
+- **Salir** permite regresar. **Cerrar sala para ambos** borra el chat activo, la señal y el título. La sala conserva identificadores y tiempos hasta la limpieza. Los últimos 30 mensajes, el título y la señal se almacenan sin cifrado de extremo a extremo. Los administradores y las copias de seguridad pueden conservar datos. Al caducar se bloquea el acceso y la siguiente creación elimina filas vencidas. Para borrado periódico, programa `delete from public.pulso_rooms where expires <= now()` desde un proceso administrativo.
+- Para un lanzamiento abierto revisa además límites de tráfico, abuso, cuotas de Realtime, retención y moderación. Este proyecto está pensado para un piloto privado.
+
+## Publicación
+
+Importa el repositorio como proyecto Next.js independiente, configura las tres variables y compila con `npm run build`. Para usar **pulso.wiblabs.com.co** añade el dominio al proyecto y configura el registro DNS que indique tu proveedor. Comprueba HTTPS, favicon y /opengraph-image. La tarjeta de 1200 × 630 es genérica y no muestra la invitación. El favicon pertenece a WIB.
+
+## Pruebas
+
+- `npm test` ejecuta el SQL dos veces y prueba permisos, cupo, consentimiento, límites, desconexión y cierre en PGlite con Auth simulado.
+- Para probar la demo ejecuta `npx playwright install chromium`, luego `npm run build` y `npm start -- -p 3045`. En otra terminal ejecuta `node tests/browser.mjs`. También puedes definir CHROME_PATH para usar Chromium instalado. Estas pruebas no validan un servidor Supabase en vivo.
+
+## Referencias de diseño
+
+Adaptaciones propias de [Moving Border](https://ui.aceternity.com/components/moving-border) y [Spotlight](https://ui.aceternity.com/components/spotlight) con CSS y SVG. Corazón vectorial original. Para la tarjeta social tomamos como referencia [OG Image Gallery](https://www.ogimage.gallery/). [Paired](https://www.paired.com/) inspiró los intercambios breves y [We Should Try It](https://www.weshouldtryit.com/) las preferencias opcionales.
+
+Posibles módulos futuros incluyen coincidencias privadas de deseos, turnos con temporizador y una conversación de cierre para comentar qué repetir y qué cambiar.
