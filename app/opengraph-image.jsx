@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 export const size = { width: 1200, height: 630 };
-export const alt = "Pulso · Un ritmo para dos";
+export const alt = "Pulso para dos";
 export default function Image() {
   return new ImageResponse(
     <div

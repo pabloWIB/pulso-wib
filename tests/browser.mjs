@@ -32,8 +32,22 @@ try {
     const click = (name) =>
       p.getByRole("button", { name, exact: true }).click();
     await click("Crear cuenta");
+    await click("Fetiches");
+    await p.getByLabel("Buscar fantasías").fill("latex");
+    await click("Látex");
+    await click("Cerrar");
+    assert.ok(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
     await click("Probar el ritmo sin cuenta");
     await click("Estoy de acuerdo");
+    await p.getByText("Explorar fantasías y fetiches").click();
+    await click("Antifaz");
+    await click("Preparar señal");
+    assert.match(await p.locator("#cue").inputValue(), /antifaz/);
+    await click("Enviar");
     await click("Iniciar ritmo");
     await click("Más ritmo");
     await p.getByText("77", { exact: false }).first().waitFor();

@@ -17,6 +17,7 @@ import {
   Radio,
 } from "lucide-react";
 import { useBeat } from "./beat";
+import Explore from "./explore";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -154,7 +155,7 @@ function Profile({ send, allowed }) {
         </label>
         <label>
           Mis límites y preferencias{" "}
-          {body !== "Prefiero omitirlo" && "· " + body}
+          {body !== "Prefiero omitirlo" && "(" + body + ")"}
           <textarea placeholder="Qué me gusta, qué prefiero evitar…" />
         </label>
         <small>
@@ -428,9 +429,13 @@ export default function Page() {
             Cerrar sesión
           </button>
         ) : (
-          <span>
-            <LockKeyhole /> Solo para dos
-          </span>
+          <button
+            onClick={() =>
+              document.querySelector(".landing .panel input")?.focus()
+            }
+          >
+            <LockKeyhole /> Mi cuenta
+          </button>
         )}
       </header>
       {error && (
@@ -440,23 +445,26 @@ export default function Page() {
       )}
       {!room ? (
         <main className="landing">
-          <section className="hero">
-            <Art />
-            <h1>
-              Un ritmo <i>para dos.</i>
-            </h1>
-            <p>Chat privado y metrónomo compartido, estén donde estén.</p>
-            <button
-              className="link"
-              onClick={() => {
-                warn("");
-                blocked.current = false;
-                sync(0);
-                setRoom(example);
-              }}
-            >
-              <Play /> Probar el ritmo sin cuenta
-            </button>
+          <section className="discover">
+            <div className="hero">
+              <Art />
+              <h1>
+                Un ritmo <i>para dos.</i>
+              </h1>
+              <p>Chat privado y metrónomo compartido, estén donde estén.</p>
+              <button
+                className="link"
+                onClick={() => {
+                  warn("");
+                  blocked.current = false;
+                  sync(0);
+                  setRoom(example);
+                }}
+              >
+                <Play /> Probar el ritmo sin cuenta
+              </button>
+            </div>
+            <Explore />
           </section>
           {!user ? (
             <Auth done={() => accept(true)} />
@@ -606,6 +614,10 @@ export default function Page() {
           </section>
           <section className="panel stack">
             <h2>Señales</h2>
+            <details>
+              <summary>Explorar fantasías y fetiches</summary>
+              <Explore inRoom allowed={allowed} />
+            </details>
             <div className="wrap">
               {[
                 "Más suave",
@@ -691,7 +703,7 @@ export default function Page() {
       )}
       <footer>
         WIB &nbsp; / &nbsp; PULSO{" "}
-        <span>18+ &nbsp; · &nbsp; Participación voluntaria</span>
+        <span>18+ &nbsp; Participación voluntaria</span>
       </footer>
     </>
   );
