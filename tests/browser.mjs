@@ -108,6 +108,37 @@ try {
     await p.getByLabel("Mensaje", { exact: true }).fill("Hola");
     await click("Enviar mensaje");
     await p.getByText("Hola", { exact: true }).waitFor();
+    const original = p.locator(".bubble").filter({ hasText: "Hola" }).first();
+    await original
+      .getByRole("button", { name: "Responder", exact: true })
+      .click();
+    await p.locator(".reply-preview").waitFor();
+    await click("Cancelar respuesta");
+    assert.equal(await p.locator(".reply-preview").count(), 0);
+    const cdp = await p.context().newCDPSession(p);
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+    await original.scrollIntoViewIfNeeded();
+    const box = await original.boundingBox();
+    const x = box.x + 12,
+      y = box.y + box.height / 2;
+    for (const [type, dx] of [
+      ["touchStart", 0],
+      ["touchMove", 22],
+      ["touchMove", 55],
+      ["touchEnd", 0],
+    ]) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: x + dx, y }],
+      });
+    }
+    await cdp.detach();
+    await p.locator(".reply-preview").waitFor();
+    await p.locator("#message").fill("Respuesta de prueba");
+    await click("Enviar mensaje");
+    await p.locator(".chat .quoted").filter({ hasText: "Hola" }).waitFor();
+    await click("Ver mensaje original");
+    assert.ok(await original.evaluate((el) => el === document.activeElement));
     await p.getByLabel("Mi apodo").fill("Alex");
     await click("Quiero que…");
     await p.getByLabel("Petición", { exact: true }).fill("bajes el ritmo");

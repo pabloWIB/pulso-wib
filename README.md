@@ -34,6 +34,8 @@ Si instalaste la primera versión, vuelve a ejecutar [pulso.sql](supabase/pulso.
 
 ## Uso y privacidad
 
+- Desliza una burbuja hacia la derecha o pulsa su flecha para responder. Puedes cancelar la cita con la X o Escape sin perder el borrador. La respuesta conserva un extracto de hasta 80 caracteres. Toca la cita para volver al original mientras siga en los últimos 30 mensajes. Si hay varios mensajes idénticos del mismo autor, se abre la coincidencia anterior más reciente. La cita comparte el límite de 400 caracteres con el texto y el apodo.
+
 - El chat emite un aviso breve al recibir un mensaje y dos al recibir una petición. La campana permite silenciar solo el chat. La preferencia se guarda en este navegador. Al reactivar el sonido se oye una muestra. El teléfono puede suspender el audio cuando se bloquea o cambia de aplicación.
 
 - En **Chat** puedes escribir tu apodo. Se recuerda en la pestaña para esa cuenta y se comparte con tus mensajes. Selecciona **Quiero que…**, completa la frase y revisa la vista previa antes de enviarla. También puedes usar **Pedir en el chat** desde el catálogo. Ambos pueden proponer o responder. Las respuestas rápidas de la última petición envían texto y no modifican los BPM ni las confirmaciones. Las señales también aparecen en el historial de 30 mensajes.

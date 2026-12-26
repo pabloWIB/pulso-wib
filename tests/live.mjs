@@ -166,6 +166,21 @@ try {
   await click(a, "Activar sonido del chat");
   await a.waitForFunction(() => window.chatPops === 2);
   console.log("Single, double and muted chat alerts OK");
+  phase = "quoted reply";
+  await b
+    .locator(".bubble")
+    .filter({ hasText: "QA uno" })
+    .first()
+    .getByRole("button", { name: "Responder", exact: true })
+    .click();
+  await b.locator("#message").fill("Respuesta QA");
+  await click(b, "Enviar mensaje");
+  const result = a.locator(".bubble").filter({ hasText: "Respuesta QA" });
+  await result.locator(".quoted").filter({ hasText: "QA uno" }).waitFor();
+  assert.equal(await result.locator(".quoted b").innerText(), "Tú");
+  await result.getByRole("button", { name: "Ver mensaje original" }).click();
+  await a.waitForFunction(() => window.chatPops === 3);
+  console.log("Quote and notification OK");
   phase = "stop";
   await click(a, "Parar y retirar consentimiento");
   await b.getByText("Estoy de acuerdo").waitFor();

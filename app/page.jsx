@@ -5,6 +5,7 @@ import {
   AudioLines,
   Bell,
   BellOff,
+  X,
   ArrowRight,
   Heart,
   LockKeyhole,
@@ -21,6 +22,8 @@ import {
 import { useBeat } from "./beat";
 import { lastIncoming } from "./incoming.mjs";
 import Explore from "./explore";
+import ChatBubble, { Quote } from "./chat-bubble";
+import { parseLine, quoteHeader } from "./reply.mjs";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -271,6 +274,7 @@ export default function Page() {
     [alias, rename] = useState(""),
     [asking, ask] = useState(false),
     [draft, write] = useState(""),
+    [replyTo, setReplyTo] = useState(null),
     [proposal, propose] = useState(""),
     [copied, copy] = useState(false);
   const last = useRef(0),
@@ -307,6 +311,14 @@ export default function Page() {
     if (incoming) notify(incoming.text.startsWith("✦ "));
   }, [room?.id, room?.messages, me, alerts, suspended, notify]);
   const name = alias.trim() || "Tu pareja";
+  const lines = room?.messages.map((m) => parseLine(m, me)) || [];
+  const header = quoteHeader(replyTo);
+  const limit = (alias.trim() ? 375 : 400) - header.length;
+  function chooseReply(line) {
+    ask(false);
+    setReplyTo(line);
+    document.getElementById("message")?.focus();
+  }
   const action = proposal
     .trim()
     .replace(/^quiero que\s+/i, "")
@@ -344,9 +356,11 @@ export default function Page() {
       if (!(await signalChat(sentence, action))) return;
       propose((old) => (old === proposal ? "" : old));
       ask(false);
-    } else if (draft.trim()) {
-      if (await act("chat", chatLine(draft.trim())))
+    } else if (draft.trim() && draft.length <= limit) {
+      if (await act("chat", chatLine(header + draft.trim()))) {
         write((old) => (old === draft ? "" : old));
+        setReplyTo((old) => (old === replyTo ? null : old));
+      }
     }
   }
   function exit() {
@@ -355,6 +369,7 @@ export default function Page() {
     custom("");
     ask(false);
     write("");
+    setReplyTo(null);
     propose("");
     copy(false);
     code("");
@@ -884,53 +899,19 @@ export default function Page() {
                     : "Solo quedan los últimos 30 mensajes hasta cerrar la sala."}
                 </small>
               )}
-              {room.messages.map((m, i) => {
-                const self = m.by === me,
-                  request = m.text.startsWith("✦ "),
-                  named = m.text.match(/^💬 ([^\n]{1,20})\n([\s\S]+)$/u);
-                const text = request ? m.text.slice(2) : named?.[2] || m.text;
-                return (
-                  <div
-                    key={i}
-                    className={
-                      "bubble " +
-                      (self ? "self " : "") +
-                      (request ? "request" : "")
-                    }
-                  >
-                    <small>
-                      {request
-                        ? self
-                          ? "Tú propones"
-                          : "Tu pareja propone"
-                        : self
-                          ? "Tú"
-                          : named?.[1] || "Tu pareja"}
-                    </small>
-                    <p>
-                      {self && request
-                        ? text.replace(/^.*? quiere que /, "Quieres que ")
-                        : text}
-                    </p>
-                    {request &&
-                      !self &&
-                      allowed &&
-                      i === room.messages.length - 1 && (
-                        <div className="replies">
-                          {["Sí", "Más tarde", "No, gracias"].map((reply) => (
-                            <button
-                              key={reply}
-                              onClick={() => act("chat", chatLine(reply))}
-                            >
-                              {reply}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                  </div>
-                );
-              })}
-            </div>
+              {lines.map((line, index) => (
+                <ChatBubble
+                  key={index}
+                  lines={lines}
+                  index={index}
+                  allowed={allowed}
+                  onReply={chooseReply}
+                  onQuick={(source, reply) =>
+                    act("chat", chatLine(quoteHeader(source) + reply))
+                  }
+                />
+              ))}
+            </div>{" "}
             <div className="tabs">
               <button
                 aria-pressed={!asking}
@@ -955,20 +936,45 @@ export default function Page() {
                   : "Completa la frase. Tu pareja decide si acepta."}
               </small>
             )}
+            {!asking && replyTo && (
+              <div className="reply-preview">
+                <Quote line={replyTo} />
+                <button
+                  aria-label="Cancelar respuesta"
+                  onClick={() => setReplyTo(null)}
+                >
+                  <X />
+                </button>
+              </div>
+            )}
+            {!asking && draft.length > limit && (
+              <small role="alert">
+                Acorta el mensaje a {limit} caracteres para enviarlo.
+              </small>
+            )}
             <form className="row" onSubmit={submitMessage}>
               <input
                 id="message"
                 name="value"
-                maxLength={asking ? 48 : alias.trim() ? 375 : 400}
+                maxLength={asking ? 48 : limit}
                 value={asking ? proposal : draft}
                 onChange={(e) =>
                   asking ? propose(e.target.value) : write(e.target.value)
                 }
-                placeholder={asking ? "bajes el ritmo" : "Escribe un mensaje"}
+                placeholder={
+                  asking
+                    ? "bajes el ritmo"
+                    : replyTo
+                      ? "Escribe tu respuesta"
+                      : "Escribe un mensaje"
+                }
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && !asking) setReplyTo(null);
+                }}
                 aria-label={asking ? "Petición" : "Mensaje"}
               />
               <button
-                disabled={asking && (!allowed || !action)}
+                disabled={asking ? !allowed || !action : draft.length > limit}
                 aria-label={asking ? "Enviar petición" : "Enviar mensaje"}
               >
                 <Send />
