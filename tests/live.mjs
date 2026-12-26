@@ -144,12 +144,12 @@ try {
   for (const p of [a, b]) await p.waitForFunction(() => window.chatPops === 1);
   phase = "request";
   await a.getByLabel("Mi apodo").fill("Alex");
-  await click(a, "Quiero que…");
+  await click(a, "Pedir");
   await a.getByLabel("Petición", { exact: true }).fill("bajes el ritmo");
   await click(a, "Enviar petición");
   await b
     .locator(".chat .request")
-    .filter({ hasText: "Alex quiere que bajes el ritmo" })
+    .filter({ hasText: "Alex quiere que Jugador 2 baje el ritmo" })
     .waitFor();
   await b.waitForFunction(() => window.chatPops === 3);
   await click(a, "Silenciar chat");
@@ -158,6 +158,7 @@ try {
   await b.locator(".tempo div").filter({ hasText: "77" }).waitFor();
   console.log("Request and answer OK");
   phase = "signal";
+  await b.getByText("Señales rápidas").click();
   await click(b, "Ya casi");
   await a.locator("strong").filter({ hasText: "Ya casi" }).waitFor();
   await a.locator(".chat p").filter({ hasText: "Ya casi" }).waitFor();
@@ -181,6 +182,26 @@ try {
   await result.getByRole("button", { name: "Ver mensaje original" }).click();
   await a.waitForFunction(() => window.chatPops === 3);
   console.log("Quote and notification OK");
+  if (await a.getByRole("button", { name: "Pedir control" }).count()) {
+    phase = "turns";
+    await b.getByLabel("Mi apodo").fill("Dani");
+    await click(a, "Pedir control");
+    await click(b, "Aceptar control");
+    await a.getByText("Tienes el control del ritmo").waitFor();
+    assert.ok(await b.getByRole("button", { name: "Más ritmo" }).isDisabled());
+    await click(b, "Pausar");
+    await click(b, "Recuperar control compartido");
+    await click(b, "Iniciar ritmo");
+    await click(a, "Pedir");
+    await a.getByLabel("Petición", { exact: true }).fill("Me digas tu nombre");
+    await click(a, "Enviar petición");
+    for (const p of [a, b])
+      await p
+        .locator(".chat .request")
+        .filter({ hasText: "Alex quiere que Dani le diga su nombre" })
+        .waitFor();
+    console.log("Control and names OK");
+  } else console.log("Control migration pending");
   phase = "stop";
   await click(a, "Parar y retirar consentimiento");
   await b.getByText("Estoy de acuerdo").waitFor();

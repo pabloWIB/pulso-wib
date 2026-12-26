@@ -22,6 +22,8 @@ import {
 import { useBeat } from "./beat";
 import { lastIncoming } from "./incoming.mjs";
 import Explore from "./explore";
+import Control from "./control";
+import { requestText, displayRequest, thirdPerson } from "./game.mjs";
 import ChatBubble, { Quote } from "./chat-bubble";
 import { parseLine, quoteHeader } from "./reply.mjs";
 
@@ -37,6 +39,9 @@ const example = {
   host: "demo",
   guest: "pareja",
   guest_ok: true,
+  guest_alias: "Dani",
+  controller: null,
+  requested_by: null,
   bpm: 72,
   messages: [],
 };
@@ -191,75 +196,6 @@ function Auth({ done }) {
     </form>
   );
 }
-function Profile({ send, allowed }) {
-  const [body, choose] = useState("Prefiero omitirlo");
-  return (
-    <details>
-      <summary>Preferencias privadas</summary>
-      <div className="stack">
-        <label>
-          Mi identidad
-          <select>
-            {["Prefiero omitirlo", "Mujer", "Hombre", "No binaria", "Otra"].map(
-              (v) => (
-                <option key={v}>{v}</option>
-              ),
-            )}
-          </select>
-        </label>
-        <label>
-          Anatomía que quiero tener en cuenta
-          <select value={body} onChange={(e) => choose(e.target.value)}>
-            {["Prefiero omitirlo", "Vulva", "Pene", "Otra"].map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Mis límites y preferencias{" "}
-          {body !== "Prefiero omitirlo" && "(" + body + ")"}
-          <textarea placeholder="Qué me gusta, qué prefiero evitar…" />
-        </label>
-        <small>
-          Solo en esta pantalla. Se borra al salir. Comparte por chat lo que tú
-          decidas.
-        </small>
-        <label>
-          Preparar una señal
-          <select
-            key={body}
-            defaultValue=""
-            onChange={(e) => {
-              if (e.target.value) send(e.target.value);
-              e.target.value = "";
-            }}
-            disabled={!allowed}
-          >
-            <option value="">Elige para editar antes de enviar</option>
-            {[
-              "Prefiero menos presión",
-              "¿Cambiamos de turno?",
-              "Necesito una pausa",
-              ...(body === "Vulva"
-                ? [
-                    "Solo contacto externo",
-                    "Evitemos el contacto directo con el clítoris",
-                  ]
-                : body === "Pene"
-                  ? [
-                      "Evitemos el contacto directo con el glande",
-                      "Prefiero un agarre más suave",
-                    ]
-                  : []),
-            ].map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-    </details>
-  );
-}
 export default function Page() {
   const [user, setUser] = useState(null),
     [adult, accept] = useState(false),
@@ -310,8 +246,21 @@ export default function Page() {
     const incoming = lastIncoming(previous.messages, room.messages, me);
     if (incoming) notify(incoming.text.startsWith("✦ "));
   }, [room?.id, room?.messages, me, alerts, suspended, notify]);
-  const name = alias.trim() || "Tu pareja";
+  const synced = !!room && "controller" in room;
+  const canGuide = allowed && (!room.controller || room.controller === me);
+  const myStored = room?.[mine ? "host_alias" : "guest_alias"];
+  const name = alias.trim() || (mine ? "Jugador 1" : "Jugador 2");
   const lines = room?.messages.map((m) => parseLine(m, me)) || [];
+  const partner =
+    room?.[mine ? "guest_alias" : "host_alias"] ||
+    (!synced && lines.findLast((l) => !l.self && l.name)?.name) ||
+    (mine ? "Jugador 2" : "Jugador 1");
+  for (const l of lines)
+    if (l.request && !l.directed)
+      l.value = displayRequest(l.value, l.self ? partner : name);
+  const action = thirdPerson(proposal);
+  const sentence = requestText(name, partner, proposal);
+  const catalog = useRef(null);
   const header = quoteHeader(replyTo);
   const limit = (alias.trim() ? 375 : 400) - header.length;
   function chooseReply(line) {
@@ -319,32 +268,29 @@ export default function Page() {
     setReplyTo(line);
     document.getElementById("message")?.focus();
   }
-  const action = proposal
-    .trim()
-    .replace(/^quiero que\s+/i, "")
-    .trim();
-  const sentence = name + " quiere que " + action;
-  const ownRequest =
-    room?.messages.findLast((m) => m.text === "✦ " + room.cue)?.by === me &&
-    !!room;
   useEffect(() => {
-    if (me) rename(sessionStorage.getItem("pulso-name-" + me) || "");
-  }, [me]);
+    if (me)
+      rename(myStored || sessionStorage.getItem("pulso-name-" + me) || "");
+  }, [me, room?.id]);
+  useEffect(() => {
+    if (!synced || demo || alias.trim() === (myStored || "")) return;
+    const timer = setTimeout(() => act("alias", alias.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [alias, myStored, room?.id, synced, demo]);
   function chatLine(text) {
     return alias.trim() && text.length <= 375
       ? "💬 " + alias.trim() + "\n" + text
       : text;
   }
   async function signalChat(value, request = requests[value]) {
-    const sent = await act("cue", value);
+    const text = request ? requestText(name, partner, request) : value;
+    const sent = await act("cue", text);
     if (sent && (demo || current.current === room.id)) {
-      return act(
-        "chat",
-        request ? "✦ " + name + " quiere que " + request : chatLine(value),
-      );
+      return act("chat", request ? "✦ → " + text : chatLine(value));
     }
   }
   function prepareRequest(value) {
+    if (catalog.current) catalog.current.open = false;
     ask(true);
     propose(value);
     document.getElementById("message")?.focus();
@@ -437,6 +383,8 @@ export default function Page() {
         ...r,
         started: null,
         guest_ok: demo,
+        controller: null,
+        requested_by: null,
         host_ok: false,
         cue: "",
       }));
@@ -451,6 +399,8 @@ export default function Page() {
         ...r,
         ...{
           ready: { host_ok: true },
+          request_control: { controller: me },
+          share_control: { controller: null },
           play: { started: new Date().toISOString() },
           pause: { started: null },
           tempo: { bpm: Math.max(40, Math.min(180, +val)) },
@@ -608,7 +558,6 @@ export default function Page() {
                 <Play /> Probar el ritmo sin cuenta
               </button>
             </div>
-            <Explore />
           </section>
           {!user ? (
             <Auth done={() => accept(true)} />
@@ -697,7 +646,7 @@ export default function Page() {
             )}
             <div className="row tempo">
               <button
-                disabled={!allowed}
+                disabled={!canGuide}
                 aria-label="Menos ritmo"
                 onClick={() => act("tempo", room.bpm - 5)}
               >
@@ -712,18 +661,14 @@ export default function Page() {
                 <small>BPM</small>
               </div>
               <button
-                disabled={!allowed}
+                disabled={!canGuide}
                 aria-label="Más ritmo"
                 onClick={() => act("tempo", room.bpm + 5)}
               >
                 <Plus />
               </button>
             </div>
-            <strong role="status">
-              {ownRequest
-                ? room.cue.replace(/^.*? quiere que /, "Quieres que ")
-                : room.cue || "A tu ritmo"}
-            </strong>
+            <strong role="status">{room.cue || "A tu ritmo"}</strong>
             <label className="row volume">
               <Volume2 />
               <input
@@ -740,6 +685,7 @@ export default function Page() {
             {allowed ? (
               <button
                 className="primary"
+                disabled={!start && !canGuide}
                 onClick={() => act(start ? "pause" : "play")}
               >
                 {start ? (
@@ -768,6 +714,20 @@ export default function Page() {
             <button className="stop" onClick={() => act("stop")}>
               Parar y retirar consentimiento
             </button>
+            {synced ? (
+              <Control
+                room={room}
+                me={me}
+                partner={partner}
+                online={online}
+                allowed={allowed}
+                act={act}
+              />
+            ) : (
+              <small>
+                El control por turnos requiere actualizar el SQL de la sala.
+              </small>
+            )}
             {!demo && (
               <small>
                 Salir deja la sala activa. Para detener el ritmo de ambos, pulsa
@@ -777,84 +737,7 @@ export default function Page() {
           </section>
           <section className="panel stack communication">
             <div className="room-heading">
-              <h2>Señales</h2>
-              <button
-                className="jump"
-                onClick={() => document.getElementById("message").focus()}
-              >
-                Ir al chat
-              </button>
-            </div>
-            <div className="signal-grid">
-              {["Más despacio, por favor", "Ya casi", "Ya me vine"].map((v) => (
-                <button
-                  key={v}
-                  disabled={!allowed}
-                  onClick={() => signalChat(v)}
-                >
-                  {v}
-                </button>
-              ))}
-              {[
-                "Más suave",
-                "Más intenso",
-                "Así está bien",
-                "Cambiemos",
-                "¿Todo bien?",
-              ].map((v) => (
-                <button
-                  key={v}
-                  disabled={!allowed}
-                  onClick={() => signalChat(v)}
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
-            <form
-              className="cue-form"
-              onSubmit={form((v) => {
-                custom(v);
-                signalChat(v, null);
-              })}
-            >
-              <textarea
-                name="value"
-                maxLength={80}
-                rows={2}
-                required
-                id="cue"
-                placeholder="Señal personalizada"
-                aria-label="Señal personalizada"
-                onKeyDown={(e) => {
-                  if (
-                    e.key === "Enter" &&
-                    !e.shiftKey &&
-                    !e.nativeEvent.isComposing
-                  ) {
-                    e.preventDefault();
-                    if (allowed) e.currentTarget.form.requestSubmit();
-                  }
-                }}
-              />
-              <button disabled={!allowed}>
-                <Send /> Enviar
-              </button>
-            </form>
-            {signal && (
-              <button
-                disabled={!allowed}
-                onClick={() => signalChat(signal, null)}
-              >
-                {signal}
-              </button>
-            )}
-            <details>
-              <summary>Explorar fantasías y fetiches</summary>
-              <Explore inRoom allowed={allowed} onRequest={prepareRequest} />
-            </details>
-            <div className="room-heading chat-heading">
-              <h2>Chat</h2>
+              <h2>Chat y juego</h2>
               <button
                 className="jump"
                 aria-pressed={alerts}
@@ -882,7 +765,7 @@ export default function Page() {
               <input
                 value={alias}
                 maxLength={20}
-                placeholder="Opcional"
+                placeholder={mine ? "Jugador 1" : "Jugador 2"}
                 autoComplete="off"
                 onChange={(e) => {
                   const next = e.target.value;
@@ -911,7 +794,11 @@ export default function Page() {
                   }
                 />
               ))}
-            </div>{" "}
+            </div>
+            <details ref={catalog} className="extras">
+              <summary>Jugar en el chat</summary>
+              <Explore allowed={allowed} onRequest={prepareRequest} />
+            </details>
             <div className="tabs">
               <button
                 aria-pressed={!asking}
@@ -926,14 +813,12 @@ export default function Page() {
                 disabled={!allowed}
                 onClick={() => prepareRequest(proposal)}
               >
-                Quiero que…
+                Pedir
               </button>
             </div>
             {asking && (
               <small className="preview">
-                {action
-                  ? "Tu pareja leerá «" + sentence + "»"
-                  : "Completa la frase. Tu pareja decide si acepta."}
+                {action ? sentence : name + " quiere que " + partner + "…"}
               </small>
             )}
             {!asking && replyTo && (
@@ -963,7 +848,7 @@ export default function Page() {
                 }
                 placeholder={
                   asking
-                    ? "bajes el ritmo"
+                    ? "baje el ritmo"
                     : replyTo
                       ? "Escribe tu respuesta"
                       : "Escribe un mensaje"
@@ -980,14 +865,75 @@ export default function Page() {
                 <Send />
               </button>
             </form>
-            <Profile
-              allowed={allowed}
-              send={(v) => {
-                const input = document.getElementById("cue");
-                input.value = v;
-                input.focus();
-              }}
-            />
+            <details className="extras">
+              <summary>Señales rápidas</summary>{" "}
+              <div className="signal-grid">
+                {["Más despacio, por favor", "Ya casi", "Ya me vine"].map(
+                  (v) => (
+                    <button
+                      key={v}
+                      disabled={!allowed}
+                      onClick={() => signalChat(v)}
+                    >
+                      {v}
+                    </button>
+                  ),
+                )}
+                {[
+                  "Más suave",
+                  "Más intenso",
+                  "Así está bien",
+                  "Cambiemos",
+                  "¿Todo bien?",
+                ].map((v) => (
+                  <button
+                    key={v}
+                    disabled={!allowed}
+                    onClick={() => signalChat(v)}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+              <form
+                className="cue-form"
+                onSubmit={form((v) => {
+                  custom(v);
+                  signalChat(v, null);
+                })}
+              >
+                <textarea
+                  name="value"
+                  maxLength={80}
+                  rows={2}
+                  required
+                  id="cue"
+                  placeholder="Señal personalizada"
+                  aria-label="Señal personalizada"
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === "Enter" &&
+                      !e.shiftKey &&
+                      !e.nativeEvent.isComposing
+                    ) {
+                      e.preventDefault();
+                      if (allowed) e.currentTarget.form.requestSubmit();
+                    }
+                  }}
+                />
+                <button disabled={!allowed}>
+                  <Send /> Enviar
+                </button>
+              </form>
+              {signal && (
+                <button
+                  disabled={!allowed}
+                  onClick={() => signalChat(signal, null)}
+                >
+                  {signal}
+                </button>
+              )}
+            </details>
             <button
               onClick={() => {
                 if (demo || confirm("¿Cerrar para ambos y borrar el chat?"))

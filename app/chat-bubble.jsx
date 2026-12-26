@@ -74,15 +74,7 @@ export default function ChatBubble({
       >
         <Reply />
       </button>
-      <small>
-        {request
-          ? self
-            ? "Tú propones"
-            : "Tu pareja propone"
-          : self
-            ? "Tú"
-            : name || "Tu pareja"}
-      </small>
+      <small>{request ? "Petición" : self ? "Tú" : name || "Tu pareja"}</small>
       {quote &&
         (target >= 0 ? (
           <button
@@ -95,11 +87,7 @@ export default function ChatBubble({
         ) : (
           <Quote line={quote} />
         ))}
-      <p>
-        {self && request
-          ? value.replace(/^.*? quiere que /, "Quieres que ")
-          : value}
-      </p>
+      <p>{value}</p>
       {request && !self && allowed && index === lines.length - 1 && (
         <div className="replies">
           {["Sí", "Más tarde", "No, gracias"].map((reply) => (

@@ -1,5 +1,7 @@
 // A compact, non-recursive quote fits inside the existing 400 character field.
 export function parseLine({ by, text }, me) {
+  const directed = text.startsWith("✦ → ");
+  if (directed) text = "✦ " + text.slice(4);
   const self = by === me;
   const request = text.startsWith("✦ ");
   const named = text.match(/^💬 ([^\n]{1,20})\n([\s\S]+)$/u);
@@ -19,7 +21,7 @@ export function parseLine({ by, text }, me) {
   const value = parts ? parts[4] : body;
   const chars = Array.from(value.replace(/\s+/g, " ").trim());
   const excerpt = chars.slice(0, 80).join("") + (chars.length > 80 ? "…" : "");
-  return { self, request, name, quote, excerpt, value };
+  return { self, request, name, quote, excerpt, value, directed };
 }
 export function quoteHeader(line) {
   return line

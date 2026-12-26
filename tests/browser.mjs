@@ -37,16 +37,14 @@ try {
     const click = (name) =>
       p.getByRole("button", { name, exact: true }).click();
     await click("Crear cuenta");
-    await click("Fetiches");
-    await p.getByLabel("Buscar fantasías").fill("latex");
-    await click("Látex");
-    await click("Cerrar");
+    assert.equal(await p.locator(".catalog").count(), 0);
     assert.ok(
       await p.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
     await click("Probar el ritmo sin cuenta");
+    await p.getByText("Señales rápidas").click();
     assert.ok(await p.getByRole("button", { name: "Ya casi" }).isDisabled());
     await click("Estoy de acuerdo");
     const send = p.getByRole("button", { name: "Enviar", exact: true });
@@ -73,38 +71,31 @@ try {
     await p.locator("#cue").fill("Señal de prueba");
     await click("Enviar");
     await p.locator("strong").filter({ hasText: "Señal de prueba" }).waitFor();
-    await p.getByText("Explorar fantasías y fetiches").click();
+    await click("Pedir control");
+    await click("Soltar control");
+    assert.equal(await p.getByText("Preferencias privadas").count(), 0);
+    await p.getByText("Jugar en el chat").click();
+    assert.equal(await p.locator(".tiles button").count(), 14);
     await click("Contacto");
-    for (const label of [
-      "Subir el prepucio",
-      "Bajar el prepucio",
-      "Tocar el glande",
-      "Tocar el ano",
-      "Dedear el ano",
-    ]) {
-      await click(label);
-      await click("Preparar señal");
-      assert.match(await p.locator("#cue").inputValue(), /^¿/);
-    }
+    assert.equal(await p.locator(".tiles button").count(), 5);
     await click("Todo");
-    await click("Antifaz");
-    await click("Preparar señal");
-    assert.match(await p.locator("#cue").inputValue(), /antifaz/);
-    await click("Enviar");
+    await p.getByText("Jugar en el chat").click();
     await click("Iniciar ritmo");
     await click("Más ritmo");
     await p.getByText("77", { exact: false }).first().waitFor();
     await click("Más suave");
     for (const label of ["Más despacio, por favor", "Ya casi", "Ya me vine"]) {
       await click(label);
-      await p.locator("strong").filter({ hasText: label }).waitFor();
-    }
-    await click("Ir al chat");
-    assert.ok(
       await p
-        .locator("#message")
-        .evaluate((el) => el === document.activeElement),
-    );
+        .locator("strong")
+        .filter({
+          hasText:
+            label === "Más despacio, por favor"
+              ? "Jugador 1 quiere que Dani baje el ritmo"
+              : label,
+        })
+        .waitFor();
+    }
     await p.getByLabel("Mensaje", { exact: true }).fill("Hola");
     await click("Enviar mensaje");
     await p.getByText("Hola", { exact: true }).waitFor();
@@ -140,16 +131,16 @@ try {
     await click("Ver mensaje original");
     assert.ok(await original.evaluate((el) => el === document.activeElement));
     await p.getByLabel("Mi apodo").fill("Alex");
-    await click("Quiero que…");
+    await click("Pedir");
     await p.getByLabel("Petición", { exact: true }).fill("bajes el ritmo");
     await click("Enviar petición");
     await p
       .locator(".chat .request")
-      .filter({ hasText: "Quieres que bajes el ritmo" })
+      .filter({ hasText: "Alex quiere que Dani baje el ritmo" })
       .last()
       .waitFor();
+    await p.getByText("Jugar en el chat").click();
     await click("Antifaz");
-    await click("Pedir en el chat");
     assert.equal(
       await p.getByLabel("Petición", { exact: true }).inputValue(),
       "pruebes el antifaz",
@@ -157,7 +148,7 @@ try {
     await click("Enviar petición");
     await p
       .locator(".chat .request")
-      .filter({ hasText: "Quieres que pruebes el antifaz" })
+      .filter({ hasText: "Alex quiere que Dani pruebe el antifaz" })
       .waitFor();
     await click("Parar y retirar consentimiento");
     assert.ok(await p.getByRole("button", { name: "Más ritmo" }).isDisabled());
